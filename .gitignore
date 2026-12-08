@@ -1,0 +1,19 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Credentials and sensitive files
+creds.json
+credentials.json
+secrets.json
+*.pem
+*.key
+
+# n8n local data
+.n8n/
+
+# System files
+.DS_Store
+Thumbs.db
