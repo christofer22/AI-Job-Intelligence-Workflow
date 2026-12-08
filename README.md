@@ -291,7 +291,7 @@ This project reflects my interest in combining data analytics, automation and Ar
 
 🔗 **GitHub:** [github.com/christofer22](https://github.com/christofer22)
 
-🔗 **LinkedIn:** [Connect with me on LinkedIn](https://www.linkedin.com/)
+🔗 **LinkedIn:** [Connect with me on LinkedIn](https://www.linkedin.com/in/christofer-rivas/)
 
 ---
 
