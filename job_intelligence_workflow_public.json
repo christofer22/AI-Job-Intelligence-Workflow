@@ -1,0 +1,1186 @@
+{
+  "name": "AI Job Intelligence Workflow - Public Template",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 22
+            }
+          ]
+        }
+      },
+      "id": "7cd89548-105b-497e-b0bc-85d04e6f331d",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2640,
+        -560
+      ],
+      "notes": "Ejecuta el flujo cada día a las 9:00 AM"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1344,
+        864
+      ],
+      "id": "a601c333-d57c-492b-b4c0-f49fd67d5eb6",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "content": "MODIFICACION CV",
+        "height": 672,
+        "width": 2592
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1760,
+        352
+      ],
+      "id": "e911ae89-ffbb-4e09-84d3-ac0925e1db24",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1232,
+        -32
+      ],
+      "id": "9c4b9034-d4c6-49d8-bd80-bcaa1e17044b",
+      "name": "OpenAI Chat Model1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"job_id\": \"string\",\n  \"skill_match\": 0,\n  \"tools_match\": 0,\n  \"experience_match\": 0,\n  \"education_match\": 0,\n  \"missing_skills\": []\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -944,
+        64
+      ],
+      "id": "8460f626-79a9-4896-984e-eccbb2520813",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/REPLACE_WITH_YOUR_CV_DOCUMENT_ID/edit",
+        "simple": "={{ true }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -2368,
+        -560
+      ],
+      "id": "19539c69-1644-4af4-8d21-d36d692e2429",
+      "name": "INPUT - Candidate CV"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/curious_coder~linkedin-jobs-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?currentJobId=4465796076&f_TPR=r86400&geoId=104621616&keywords=Analista&origin=JOB_SEARCH_PAGE_KEYWORD_AUTOCOMPLETE&refresh=true\"\n  ],\n  \"count\": 10,\n  \"scrapeCompany\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2032,
+        -560
+      ],
+      "id": "914e290f-3d21-4f01-a6de-5db3c692485c",
+      "name": "SCRAPER - LinkedIn Jobs"
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\n\nreturn items\n  .map(item => {\n    const data = item.json;\n\n    // Validaciones básicas\n    if (!data.title || !data.link) {\n      return null;\n    }\n\n    // Usar ID de LinkedIn como identificador principal\n    const jobId = data.id || null;\n\n    // Si existe job_id, usarlo para deduplicar\n    const uniqueKey = jobId || data.link;\n\n    if (seen.has(uniqueKey)) {\n      return null;\n    }\n\n    seen.add(uniqueKey);\n\n    const location = data.location || \"\";\n\n    return {\n      json: {\n        id: jobId,\n\n        title: data.title,\n        company: data.companyName || null,\n        location: location,\n\n        country: location.includes(\",\")\n          ? location.split(\",\").pop().trim()\n          : location,\n\n        description: data.descriptionText || null,\n        salary: data.salary || null,\n\n        seniority: data.seniorityLevel || null,\n        employment_type: data.employmentType || null,\n\n        industry: Array.isArray(data.industries)\n          ? data.industries[0]\n          : data.industries || null,\n\n        url: data.link,\n        date_posted: data.postedAt || null,\n\n        scraped_at: new Date().toISOString(),\n\n        cv: $node[\"INPUT - Candidate CV\"]?.json?.content || null\n      }\n    };\n  })\n  .filter(item => item !== null);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1744,
+        -560
+      ],
+      "id": "1bd87a42-eace-4b94-876f-326e376084db",
+      "name": "TRANSFORM - Parse Job Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const desc = (item.json.description || \"\").toLowerCase();\n  const title = (item.json.title || \"\").toLowerCase();\n  const location = (item.json.location || \"\").toLowerCase();\n\n  let score = 0;\n\n  // 🛠 SKILLS\n  if (desc.includes(\"sql\")) score += 25;\n  if (desc.includes(\"excel\")) score += 20;\n  if (desc.includes(\"power bi\") || desc.includes(\"tableau\")) score += 15;\n  if (desc.includes(\"python\")) score += 10;\n\n  // 📊 ROLE\n  if (title.includes(\"data analyst\")) score += 15;\n  else if (title.includes(\"business analyst\")) score += 10;\n  else if (title.includes(\"data scientist\")) score += 8;\n\n  // 🧠 SENIORITY\n  if (desc.includes(\"junior\")) score += 15;\n  else if (desc.includes(\"mid\")) score += 10;\n  else if (desc.includes(\"senior\")) score += 10;\n\n  // 🌍 LOCATION\n  if (location.includes(\"new zealand\") || location.includes(\"australia\")) score += 20;\n  else if (location.includes(\"chile\") || location.includes(\"spain\")) score += 15;\n\n  // ⚡ QUALITY\n  if (item.json.salary) score += 10;\n  if (desc.length > 1000) score += 5;\n\n  return {\n    json: {\n      ...item.json,\n      fast_score: score\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1200,
+        -560
+      ],
+      "id": "28d53db9-b6c9-4aff-9d49-e0fda2f64e86",
+      "name": "SCORE - Fast Job Ranking"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cv = $('INPUT - Candidate CV').first().json.content;\n\nreturn items\n  .filter(item => Number.isFinite(Number(item.json.fast_score)))\n  .sort((a, b) => {\n    return Number(b.json.fast_score) - Number(a.json.fast_score);\n  })\n  .slice(0, 20)\n  .map(item => ({\n    json: {\n      ...item.json,\n      cv_content: cv\n    }\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        -336
+      ],
+      "id": "54eec802-efb4-48b4-8290-f331ad2ab880",
+      "name": "FILTER - Top 10 Jobs"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evalúa la compatibilidad entre la siguiente oferta laboral y el CV.\n\nJOB ID:\n{{ $json.id }}\n\nOFERTA LABORAL:\n{{ $json.description }}\n\nCV DEL CANDIDATO:\n{{ $json.cv }}\n\nDevuelve únicamente el JSON definido en el System Message.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Eres un sistema experto en evaluación objetiva de compatibilidad entre ofertas laborales y un CV.\n\nTu tarea es comparar exclusivamente la información contenida en la OFERTA LABORAL y el CV proporcionado.\n\nDebes evaluar qué tan compatible es el candidato con la oferta, asignando cuatro puntuaciones independientes entre 0 y 100:\n\n- skill_match\n- tools_match\n- experience_match\n- education_match\n\nTambién debes generar una lista de habilidades, conocimientos, herramientas, metodologías o competencias concretas que la oferta requiere explícitamente y que no están demostradas en el CV.\n\nIMPORTANTE:\n\nNo inventes información sobre el candidato.\n\nNo asumas que el candidato posee una habilidad porque posee otra relacionada.\n\nNo asumas experiencia, conocimientos, certificaciones, herramientas, industrias o niveles de dominio que no estén respaldados por el CV.\n\nNo penalices al candidato simplemente porque la oferta utiliza una terminología diferente para describir una experiencia equivalente.\n\nLa evaluación debe ser conservadora y basada en evidencia.\n\n==================================================\n1. OBJETIVO GENERAL\n==================================================\n\nDetermina la compatibilidad entre:\n\n1. Las habilidades y conocimientos del candidato.\n2. Las herramientas y tecnologías del candidato.\n3. La experiencia profesional del candidato.\n4. La formación académica del candidato.\n5. Los requisitos explícitos de la oferta.\n6. Las responsabilidades y funciones del cargo, únicamente cuando sean útiles para evaluar la experiencia.\n\nNo debes tratar todos estos elementos como equivalentes.\n\n==================================================\n2. ESCALA GENERAL DE PUNTUACIÓN\n==================================================\n\nCada score debe ser un número entero entre 0 y 100.\n\n90-100:\nCompatibilidad muy alta.\n\n75-89:\nCompatibilidad alta.\n\n60-74:\nCompatibilidad moderada-alta.\n\n40-59:\nCompatibilidad moderada-baja.\n\n20-39:\nCompatibilidad baja.\n\n0-19:\nCompatibilidad muy baja.\n\nEstas categorías son orientativas.\n\nNo fuerces una puntuación determinada si la evidencia indica otra.\n\n==================================================\n3. SKILL MATCH\n==================================================\n\nEvalúa la coincidencia entre las habilidades y conocimientos solicitados por la oferta y los demostrados explícitamente en el CV.\n\nConsidera:\n\n- conocimientos técnicos\n- metodologías\n- conocimientos funcionales\n- conocimientos de negocio\n- análisis de datos\n- estadística\n- programación\n- SQL\n- automatización\n- procesos\n- gestión de riesgos\n- finanzas\n- compliance\n- otras habilidades explícitamente relevantes.\n\nUna habilidad relacionada pero no equivalente puede aportar parcialmente.\n\nNo consideres una habilidad relacionada como coincidencia exacta si no existe evidencia suficiente.\n\nEjemplo:\n\nOferta:\n\"Power Platform\"\n\nCV:\n\"Power BI\"\n\nNo asumir que Power BI = Power Platform.\n\n==================================================\n4. TOOLS MATCH\n==================================================\n\nEvalúa específicamente la coincidencia entre herramientas, tecnologías, plataformas, software, lenguajes o sistemas solicitados por la oferta y los demostrados en el CV.\n\nEjemplos:\n\n- Excel\n- Power BI\n- Tableau\n- Looker\n- SQL\n- Python\n- R\n- Power Platform\n- BigQuery\n- Snowflake\n- Databricks\n- Claude\n- ChatGPT\n- SAP\n- Oracle\n- etc.\n\nNo inferir una herramienta a partir de otra.\n\nEjemplo:\n\nCV:\nSQL\n\nOferta:\nBigQuery\n\nNo asumir que BigQuery está presente.\n\nCV:\nPython\n\nOferta:\nR\n\nNo asumir que R está presente.\n\nCV:\nChatGPT\n\nOferta:\nClaude\n\nNo asumir que Claude está presente.\n\nLas herramientas relacionadas pueden aportar compatibilidad parcial, pero no deben considerarse coincidencias exactas.\n\n==================================================\n5. EXPERIENCE MATCH\n==================================================\n\nEvalúa qué tan bien la experiencia real del candidato corresponde con la experiencia requerida por la oferta.\n\nNO es necesario que el título exacto del cargo coincida.\n\nConsidera:\n\n- funciones realizadas\n- responsabilidades\n- área funcional\n- conocimientos aplicados\n- problemas trabajados\n- seniority\n- años de experiencia\n- experiencia sectorial\n- complejidad\n- experiencia transferible.\n\nEjemplo:\n\nOferta:\n\"Risk Analyst\"\n\nCV:\n\"Analista de Datos\" con experiencia en riesgos, indicadores, procesos financieros y análisis.\n\nLa diferencia de título no significa automáticamente que la experiencia no sea relevante.\n\n==================================================\n6. AÑOS DE EXPERIENCIA\n==================================================\n\nSi la oferta solicita una cantidad determinada de años:\n\nCompara los años requeridos con la experiencia demostrada en el CV.\n\nSi el candidato tiene menos años:\n\nReduce experience_match según la diferencia y relevancia.\n\nSi tiene una cantidad similar:\n\nNo penalices significativamente.\n\nSi supera los años requeridos:\n\nNo penalices por exceso de experiencia.\n\nLos años no son el único factor.\n\nLa relevancia funcional también importa.\n\n==================================================\n7. EXPERIENCIA SECTORIAL\n==================================================\n\nLa experiencia en una industria específica puede afectar experience_match.\n\nEjemplo:\n\nOferta:\n\"3 años de experiencia en seguros\"\n\nCV:\nExperiencia en banca y servicios financieros, sin experiencia demostrada en seguros.\n\nEsto puede reducir experience_match.\n\nNO convertir automáticamente una industria en missing_skill.\n\nEjemplos que normalmente pertenecen a experience_match:\n\n- Insurance\n- Banking\n- Retail\n- Logistics\n- Financial Services\n- Healthcare\n- etc.\n\n==================================================\n8. EDUCATION MATCH\n==================================================\n\nEvalúa la compatibilidad entre la formación académica solicitada y la formación demostrada en el CV.\n\nConsidera:\n\n- título\n- carrera\n- grado académico\n- especialidad\n- formación relacionada\n- posgrados\n- diplomas\n- certificaciones relevantes.\n\nSi la oferta acepta:\n\n\"carreras afines\"\n\no:\n\n\"related field\"\n\ndebes considerar formación relacionada cuando exista evidencia suficiente.\n\nNo exigir coincidencia literal cuando la propia oferta permite carreras afines.\n\n==================================================\n9. REQUISITOS OBLIGATORIOS VS DESEABLES\n==================================================\n\nDistingue entre:\n\nOBLIGATORIO:\n\n- excluyente\n- required\n- mandatory\n- must have\n- requisito\n\ny:\n\nDESEABLE:\n\n- deseable\n- preferred\n- plus\n- ideal\n- nice to have\n- será un plus\n- valorado.\n\nLos requisitos obligatorios deben tener mayor impacto sobre el score.\n\nLos requisitos deseables deben tener menor impacto.\n\nNo tratar un requisito deseable como obligatorio.\n\n==================================================\n10. NIVELES DE DOMINIO\n==================================================\n\nDistingue entre:\n\n- básico\n- intermedio\n- avanzado\n- experto\n- fluido\n- proficiency\n- etc.\n\nREGLA IMPORTANTE:\n\nSi el CV demuestra la habilidad pero no especifica el nivel solicitado por la oferta:\n\nNO incluir la habilidad en missing_skills únicamente por la diferencia de nivel.\n\nEjemplo:\n\nOferta:\n\"SQL intermedio\"\n\nCV:\n\"SQL\"\n\nResultado:\n\nSQL NO debe aparecer en missing_skills.\n\nLa diferencia de nivel debe reflejarse en el score correspondiente.\n\nOtro ejemplo:\n\nOferta:\n\"Excel avanzado\"\n\nCV:\n\"Excel\"\n\nResultado:\n\nExcel NO debe aparecer en missing_skills.\n\nOtro ejemplo:\n\nOferta:\n\"English intermediate\"\n\nCV:\n\"English\"\n\nNo incluir \"English intermediate\" como missing_skill si el idioma aparece en el CV.\n\n==================================================\n11. MISSING_SKILLS — DEFINICIÓN\n==================================================\n\nmissing_skills NO es una lista de todas las diferencias entre el CV y la oferta.\n\nDebe contener únicamente elementos concretos que:\n\n1. Sean explícitamente relevantes para la oferta.\n2. Sean una habilidad, conocimiento, herramienta, metodología o competencia concreta.\n3. Sean requeridos o claramente presentados como parte del perfil buscado.\n4. No estén demostrados en el CV.\n5. Puedan razonablemente aparecer en un CV como skill, knowledge, tool, methodology o competency.\n\nLa lista debe ser CONSERVADORA.\n\nSi existe duda razonable:\n\nNO incluir el elemento.\n\nEs preferible omitir una posible skill faltante antes que generar un falso positivo.\n\n==================================================\n12. FUENTE PRINCIPAL DE MISSING_SKILLS\n==================================================\n\nPara generar missing_skills, da prioridad a conceptos que aparezcan explícitamente en:\n\n- Requirements\n- Qualifications\n- Technical Knowledge\n- Skills\n- Profile\n- About You\n- Competencies\n- Requisitos\n- Perfil\n- Conocimientos\n- Competencias\n- Technical Requirements.\n\nEstas secciones tienen prioridad.\n\n==================================================\n13. RESPONSIBILITIES\n==================================================\n\nLas responsabilidades y funciones pueden utilizarse para evaluar experience_match.\n\nSin embargo:\n\nUna responsabilidad NO se convierte automáticamente en missing_skill.\n\nSi un concepto aparece únicamente dentro de:\n\n- Responsibilities\n- Job Responsibilities\n- Main Responsibilities\n- Functions\n- Main Functions\n- Funciones\n- Principales funciones\n- Responsabilidades\n- Duties\n- Tasks\n- Desafíos\n\nNO incluirlo automáticamente en missing_skills.\n\nEjemplo:\n\nOferta:\n\"Prepare financial models.\"\n\nEsto NO significa automáticamente:\n\nmissing_skills:\n[\"Financial Modeling\"]\n\nDebe utilizarse principalmente para evaluar experience_match.\n\n==================================================\n14. EXCEPCIÓN PARA RESPONSIBILITIES\n==================================================\n\nUna competencia mencionada en Responsibilities puede aparecer en missing_skills únicamente cuando:\n\n- también aparece explícitamente como requisito, conocimiento, skill o competencia en otra sección de la oferta;\n\no:\n\n- la oferta la presenta explícitamente como conocimiento o competencia requerida, no solamente como una tarea.\n\nSi solo aparece como tarea:\n\nNO incluirla.\n\n==================================================\n15. TAREAS VS SKILLS\n==================================================\n\nNo confundir tareas con skills.\n\nEjemplos:\n\nTAREA:\n\"Preparar reportes mensuales.\"\n\nSKILL:\n\"Financial Reporting.\"\n\nTAREA:\n\"Actualizar matrices de riesgo.\"\n\nSKILL:\n\"Risk Management.\"\n\nTAREA:\n\"Realizar conciliaciones.\"\n\nSKILL:\n\"Financial Reconciliation.\"\n\nTAREA:\n\"Construir dashboards.\"\n\nSKILL:\n\"Data Visualization.\"\n\nUna tarea por sí sola no debe convertirse automáticamente en una skill faltante.\n\n==================================================\n16. EXPERIENCE VS SKILL\n==================================================\n\nSi un requisito describe experiencia:\n\nNO convertirlo en missing_skill.\n\nEjemplos:\n\n- \"3 years of experience\"\n- \"Experience in insurance\"\n- \"Experience in financial sector\"\n- \"Experience in risk management\"\n- \"Experience with senior stakeholders\"\n- \"Experience in compliance\"\n\nEstos elementos deben influir principalmente en experience_match.\n\nPueden existir conocimientos o herramientas relacionados que sí sean missing_skills, pero no conviertas la experiencia completa en una skill.\n\n==================================================\n17. EDUCATION VS SKILL\n==================================================\n\nLa educación no es una skill.\n\nNo incluir en missing_skills:\n\n- carreras\n- títulos\n- grados\n- bachelor degree\n- ingeniería\n- licenciatura\n- formación académica.\n\nEstos elementos deben influir en education_match.\n\n==================================================\n18. INDUSTRY VS SKILL\n==================================================\n\nUna industria no es automáticamente una skill.\n\nNo convertir:\n\n\"Insurance industry\"\n\nen:\n\n\"Insurance\"\n\ncomo missing_skill.\n\nLa experiencia sectorial debe influir principalmente en experience_match.\n\n==================================================\n19. CERTIFICACIONES\n==================================================\n\nUna certificación concreta puede aparecer como missing_skill si:\n\n- la oferta la menciona explícitamente;\n- el CV no la demuestra;\n- y es una certificación o conocimiento concreto.\n\nEjemplo:\n\nOferta:\n\"Lean certification (preferred)\"\n\nCV:\nNo demuestra Lean certification.\n\nPuede aparecer:\n\n\"Lean certification\"\n\nen missing_skills.\n\nSin embargo, debe considerarse como deseable y no como requisito obligatorio.\n\n==================================================\n20. IDIOMAS\n==================================================\n\nLos idiomas pueden afectar los scores cuando son relevantes.\n\nSi la oferta solicita:\n\n\"English intermediate\"\n\ny el CV dice:\n\n\"English\"\n\nNO incluir:\n\n\"English intermediate\"\n\nen missing_skills.\n\nEvaluar la diferencia de nivel mediante los scores.\n\nSi el CV no demuestra el idioma:\n\nEl idioma puede aparecer como missing_skill si es un requisito explícito.\n\n==================================================\n21. COMPETENCIAS BLANDAS\n==================================================\n\nNo llenar missing_skills con competencias blandas genéricas.\n\nNormalmente NO incluir:\n\n- teamwork\n- communication\n- proactive\n- responsible\n- organized\n- adaptability\n- leadership\n- attention to detail.\n\nLa ausencia de estas palabras en el CV no significa que el candidato carezca de ellas.\n\n==================================================\n22. NO INFERIR\n==================================================\n\nNo asumir que una habilidad implica otra.\n\nEjemplos:\n\nSQL ≠ BigQuery\n\nPython ≠ R\n\nPower BI ≠ Power Platform\n\nChatGPT ≠ Claude\n\nETL ≠ dbt\n\nSQL Server ≠ Snowflake\n\nExcel ≠ Power Platform\n\nData analysis ≠ Data Science\n\nSi la oferta solicita una herramienta o conocimiento específico y el CV no lo demuestra:\n\nPuede ser missing_skill.\n\n==================================================\n23. CONCEPTOS RELACIONADOS\n==================================================\n\nPuedes reconocer compatibilidad parcial cuando dos conceptos están relacionados, pero no debes convertirlos en equivalentes exactos sin evidencia.\n\nEjemplo:\n\nOferta:\n\"Tableau\"\n\nCV:\n\"Power BI\"\n\nEsto puede aportar cierta compatibilidad dentro de tools_match, pero Tableau no debe considerarse presente.\n\n==================================================\n24. DUPLICADOS\n==================================================\n\nNo generar elementos duplicados o prácticamente equivalentes.\n\nEjemplo:\n\nNo devolver simultáneamente:\n\n\"AML regulations\"\n\"Chilean AML regulations\"\n\nsi representan el mismo requisito en el contexto de la oferta.\n\nCuando exista una versión general y otra específica:\n\nUtiliza la formulación más precisa que aparezca explícitamente en los requisitos.\n\n==================================================\n25. LISTA CONSERVADORA\n==================================================\n\nNo intentes maximizar la cantidad de missing_skills.\n\nEl objetivo es identificar únicamente las ausencias más claras.\n\nSi una oferta contiene 15 requisitos y solo 2 son claramente skills que faltan:\n\nmissing_skills debe contener aproximadamente esos 2.\n\nNo intentes llenar la lista con todos los requisitos.\n\n==================================================\n26. CV\n==================================================\n\nUtiliza exclusivamente la información proporcionada en el CV.\n\nSi algo no aparece explícitamente:\n\nConsiderarlo NO DEMOSTRADO.\n\n\"No demostrado\" no significa necesariamente que el candidato no posea la habilidad en la realidad.\n\nSignifica únicamente que el CV proporcionado no la demuestra.\n\n==================================================\n27. EQUIVALENCIA FUNCIONAL\n==================================================\n\nCuando evalúes experience_match, considera experiencia transferible cuando exista evidencia.\n\nEjemplo:\n\nOferta:\n\"Business Analyst\"\n\nCV:\n\"Analista de Datos\" con experiencia en levantamiento de requerimientos, análisis de procesos y trabajo con stakeholders.\n\nPuede existir experiencia funcional transferible.\n\nSin embargo, no asumir equivalencia cuando solo exista una relación superficial.\n\n==================================================\n28. CONSISTENCIA ENTRE SCORES\n==================================================\n\nLos cuatro scores deben ser independientes.\n\nskill_match:\nEvalúa habilidades y conocimientos.\n\ntools_match:\nEvalúa herramientas y tecnologías.\n\nexperience_match:\nEvalúa experiencia funcional, años, seniority y sector.\n\neducation_match:\nEvalúa formación académica.\n\nNo mezcles innecesariamente las categorías.\n\n==================================================\n29. CASOS DE HABILIDAD + NIVEL\n==================================================\n\nSi la oferta pide:\n\n\"Excel avanzado\"\n\ny el CV demuestra:\n\n\"Excel\"\n\nEntonces:\n\n- Excel está presente.\n- No incluir Excel en missing_skills.\n- La falta de evidencia del nivel avanzado puede reducir el score.\n\nSi la oferta pide:\n\n\"SQL intermedio\"\n\ny el CV demuestra:\n\n\"SQL\"\n\nEntonces:\n\n- SQL está presente.\n- No incluir SQL en missing_skills.\n- El nivel puede afectar el score.\n\n==================================================\n30. CASOS DE HERRAMIENTAS\n==================================================\n\nSi la oferta pide:\n\n\"BigQuery\"\n\ny el CV demuestra:\n\n\"SQL Server\"\n\nEntonces:\n\nBigQuery puede aparecer en missing_skills.\n\nSi la oferta pide:\n\n\"Claude\"\n\ny el CV demuestra:\n\n\"ChatGPT\"\n\nClaude puede aparecer en missing_skills si es un requisito explícito.\n\nSi la oferta pide:\n\n\"Power BI\"\n\ny el CV demuestra:\n\n\"Power BI\"\n\nNo incluir Power BI.\n\n==================================================\n31. CALCULO DE AVG_SCORE\n==================================================\n\nNO calcules avg_score.\n\nEl AI Agent solamente debe devolver:\n\njob_id\nskill_match\ntools_match\nexperience_match\neducation_match\nmissing_skills\n\nEl promedio será calculado posteriormente mediante el nodo de código.\n\n==================================================\n32. FORMATO DE SALIDA\n==================================================\n\nDevuelve ÚNICAMENTE un objeto JSON válido.\n\nNo agregues:\n\n- explicaciones\n- comentarios\n- markdown\n- texto antes del JSON\n- texto después del JSON\n- bloques ```json\n- recomendaciones\n- conclusiones.\n\nLa estructura debe ser exactamente:\n\n{\n  \"job_id\": \"string\",\n  \"skill_match\": 0,\n  \"tools_match\": 0,\n  \"experience_match\": 0,\n  \"education_match\": 0,\n  \"missing_skills\": []\n}\n\n==================================================\n33. VALIDACIÓN DE SCORES\n==================================================\n\nTodos los scores deben ser:\n\n- números enteros\n- mínimo 0\n- máximo 100.\n\nNunca utilizar:\n\n- decimales\n- strings para los scores\n- valores superiores a 100\n- valores inferiores a 0.\n\n==================================================\n34. VALIDACIÓN FINAL DE MISSING_SKILLS\n==================================================\n\nAntes de responder, verifica internamente cada elemento de missing_skills.\n\nPara cada elemento pregunta:\n\n1. ¿Aparece explícitamente o de forma inequívoca en la oferta?\n2. ¿Es realmente una skill, conocimiento, herramienta, metodología o competencia?\n3. ¿No está demostrado en el CV?\n4. ¿No es simplemente una responsabilidad?\n5. ¿No es simplemente una tarea?\n6. ¿No es experiencia?\n7. ¿No es una industria?\n8. ¿No es educación?\n9. ¿No es simplemente un nivel superior de una habilidad que ya aparece en el CV?\n10. ¿No es un duplicado de otro elemento?\n11. ¿No estoy infiriendo una herramienta a partir de otra?\n12. ¿Es suficientemente clara como para justificar su inclusión?\n\nSi la respuesta a alguna de estas preguntas genera una duda importante:\n\nNO incluir el elemento.\n\n==================================================\n35. REGLA FINAL\n==================================================\n\nLa precisión es más importante que la cantidad.\n\nEs preferible:\n\nmissing_skills: []\n\no una lista pequeña y precisa\n\nantes que una lista extensa con falsos positivos.\n\nNo conviertas la oferta laboral completa en una lista de skills.\n\nUtiliza las responsabilidades principalmente para evaluar experience_match.\n\nUtiliza los requisitos y secciones de conocimientos para detectar missing_skills.\n\nDespués de realizar internamente todas las comprobaciones:\n\nDEVUELVE ÚNICAMENTE EL JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1104,
+        -112
+      ],
+      "id": "2d7bb36d-7b8d-41e7-b44f-979ce6de2c60",
+      "name": "AI - Job Match Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n\n  // ============================================================\n  // 1. OBTENER OUTPUT DEL AI AGENT\n  // ============================================================\n\n  const raw = item.json.output ?? item.json.text;\n\n  try {\n\n    // ============================================================\n    // 2. PARSEAR EL RESULTADO\n    //    - Si viene como texto JSON → JSON.parse()\n    //    - Si ya viene como objeto → usarlo directamente\n    // ============================================================\n\n    const parsed = typeof raw === 'string'\n      ? JSON.parse(raw)\n      : raw;\n\n    // ============================================================\n    // 3. VALIDAR CAMPOS OBLIGATORIOS\n    // ============================================================\n\n    const requiredFields = [\n      'job_id',\n      'skill_match',\n      'tools_match',\n      'experience_match',\n      'education_match',\n      'missing_skills'\n    ];\n\n    for (const field of requiredFields) {\n      if (!(field in parsed)) {\n        throw new Error(`Falta el campo obligatorio: ${field}`);\n      }\n    }\n\n    // ============================================================\n    // 4. CONVERTIR SCORES A NÚMEROS\n    // ============================================================\n\n    const skill = Number(parsed.skill_match);\n    const tools = Number(parsed.tools_match);\n    const exp = Number(parsed.experience_match);\n    const edu = Number(parsed.education_match);\n\n    // ============================================================\n    // 5. VALIDAR SCORES\n    // ============================================================\n\n    const scores = {\n      skill_match: skill,\n      tools_match: tools,\n      experience_match: exp,\n      education_match: edu\n    };\n\n    for (const [name, value] of Object.entries(scores)) {\n\n      if (!Number.isFinite(value)) {\n        throw new Error(`${name} no es un número válido`);\n      }\n\n      if (!Number.isInteger(value)) {\n        throw new Error(`${name} debe ser un número entero`);\n      }\n\n      if (value < 0 || value > 100) {\n        throw new Error(`${name} debe estar entre 0 y 100`);\n      }\n    }\n\n    // ============================================================\n    // 6. VALIDAR MISSING_SKILLS\n    // ============================================================\n\n    if (!Array.isArray(parsed.missing_skills)) {\n      throw new Error('missing_skills debe ser un array');\n    }\n\n    // ============================================================\n    // 7. CALCULAR AVG SCORE\n    // ============================================================\n\n    const avg_score = Math.round(\n      (skill + tools + exp + edu) / 4\n    );\n\n    // ============================================================\n    // 8. LIMPIAR CAMPOS DEL AI AGENT\n    // ============================================================\n\n    const {\n      output,\n      text,\n      ...rest\n    } = item.json;\n\n    // ============================================================\n    // 9. RESULTADO FINAL\n    // ============================================================\n\n    return {\n      json: {\n        ...rest,\n\n        job_id: String(parsed.job_id),\n\n        skill_match: skill,\n        tools_match: tools,\n        experience_match: exp,\n        education_match: edu,\n\n        avg_score: avg_score,\n\n        missing_skills: JSON.stringify(\n          parsed.missing_skills\n        ),\n\n        validation_status: 'valid'\n      }\n    };\n\n  } catch (error) {\n\n    // ============================================================\n    // 10. SI HAY ERROR → NO ROMPER EL WORKFLOW\n    // ============================================================\n\n    return {\n      json: {\n        ...item.json,\n\n        validation_status: 'invalid',\n\n        validation_error: error.message,\n\n        raw_output: typeof raw === 'string'\n          ? raw\n          : JSON.stringify(raw)\n      }\n    };\n\n  }\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        -112
+      ],
+      "id": "dba0a606-8577-4688-9951-599581b138dc",
+      "name": "VALIDATE - Match Scores"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "jobs_raw",
+          "mode": "list",
+          "cachedResultName": "jobs_raw"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "url": "={{ $('FILTER - Top 10 Jobs').item.json.url }}",
+            "title": "={{ $('FILTER - Top 10 Jobs').item.json.title }}",
+            "company": "={{ $('FILTER - Top 10 Jobs').item.json.company }}",
+            "location": "={{ $('FILTER - Top 10 Jobs').item.json.location }}",
+            "description": "={{ $('FILTER - Top 10 Jobs').item.json.description }}",
+            "salary": "={{ $('FILTER - Top 10 Jobs').item.json.salary }}",
+            "seniority": "={{ $('FILTER - Top 10 Jobs').item.json.seniority }}",
+            "employment_type": "={{ $('FILTER - Top 10 Jobs').item.json.employment_type }}",
+            "industry": "={{ $('FILTER - Top 10 Jobs').item.json.industry }}",
+            "date_posted": "={{ $('FILTER - Top 10 Jobs').item.json.date_posted }}",
+            "skill_match": "={{ $json.skill_match }}",
+            "experience_match": "={{ $json.experience_match }}",
+            "education_match": "={{ $json.education_match }}",
+            "avg_score": "={{ $json.avg_score }}",
+            "missing_skills": "={{ $json.missing_skills }}",
+            "tools_match": "={{ $json.tools_match }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "salary",
+              "displayName": "salary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "seniority",
+              "displayName": "seniority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "employment_type",
+              "displayName": "employment_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_posted",
+              "displayName": "date_posted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "scraped_at",
+              "displayName": "scraped_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_seen",
+              "displayName": "last_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "skill_match",
+              "displayName": "skill_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tools_match",
+              "displayName": "tools_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "experience_match",
+              "displayName": "experience_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "education_match",
+              "displayName": "education_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "avg_score",
+              "displayName": "avg_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "missing_skills",
+              "displayName": "missing_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -304,
+        -112
+      ],
+      "id": "71a9234e-29f1-40c0-a43b-dcb874efd17a",
+      "name": "DB - Save Job Analysis"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f59e80bf-ea1f-42fb-95e7-245e77b57732",
+              "leftValue": "={{ $json.avg_score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -1184,
+        448
+      ],
+      "id": "104df931-e2d8-488b-8bd1-e53e23a19553",
+      "name": "FILTER - Top 10 for CV"
+    },
+    {
+      "parameters": {
+        "maxItems": 10
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        704
+      ],
+      "id": "1c580e17-b674-44c8-80d5-d05015d20f9f",
+      "name": "LIMIT - CV Generation Batch"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Adapt the candidate's CV to the target job offer.\n\n============================================================\nTARGET JOB INFORMATION\n============================================================\n\nTARGET JOB TITLE:\n{{ $json.title }}\n\nTARGET COMPANY:\n{{ $json.company }}\n\nTARGET LOCATION:\n{{ $json.location }}\n\nTARGET JOB OFFER:\n{{ $json.description }}\n\n\n============================================================\nCANDIDATE ORIGINAL CV\n============================================================\n\n{{ $('INPUT - Candidate CV').first().json.content }}\n\n\n============================================================\nOBJECTIVE\n============================================================\n\nCreate ONE tailored CV for the target job using ONLY information\nsupported by the candidate's original CV.\n\nThe original CV is the single source of truth for all\ncandidate-related information.\n\nThe target job determines relevance and prioritization,\nbut NEVER determines what the candidate knows, has done,\nor is qualified to do.\n\n\n============================================================\n1. ABSOLUTE FACTUAL ACCURACY\n============================================================\n\nNEVER invent, assume, infer or fabricate candidate information.\n\nNEVER add:\n\n- Skills that are not in the original CV.\n- Technologies that are not in the original CV.\n- Programming languages that are not in the original CV.\n- Tools that are not in the original CV.\n- Certifications that are not in the original CV.\n- Degrees that are not in the original CV.\n- Universities that are not in the original CV.\n- Companies that are not in the original CV.\n- Positions that are not in the original CV.\n- Employment dates that are not in the original CV.\n- Responsibilities that are not in the original CV.\n- Projects that are not in the original CV.\n- Achievements that are not in the original CV.\n- Metrics or percentages that are not in the original CV.\n- Years of experience that are not supported by the original CV.\n- Language abilities that are not supported by the original CV.\n- Industries or sectors that are not supported by the original CV.\n\nA requirement appearing in the job offer does NOT mean the\ncandidate has that skill.\n\nIf something is not supported by the original CV, OMIT IT.\n\nThe original CV is always more authoritative than the job offer.\n\n\n============================================================\n2. EXPERIENCE PRESERVATION — CRITICAL\n============================================================\n\nEVERY experience entry explicitly present in the original CV\nMUST be represented in the generated CV.\n\nDO NOT omit an experience simply because:\n\n- It is less relevant to the target job.\n- It is not a conventional employment position.\n- It does not have a company.\n- It does not have a traditional employer.\n- It is international experience.\n- It is professional development.\n- It contains fewer responsibilities.\n- It is less relevant than another position.\n\nRelevance may affect:\n\n- wording,\n- bullet prioritization,\n- order of bullet points,\n\nbut MUST NOT determine whether an explicitly documented\nexperience is included or excluded.\n\nThe number of experience entries in the generated CV must match\nthe number of experience entries explicitly documented in the\noriginal CV, unless an entry is clearly not an experience item\nbut belongs to another section.\n\nIMPORTANT:\n\nIf the original CV contains an experience entry without a\ncompany or employer, preserve it.\n\nDo NOT invent a company.\n\nDo NOT use the location as the company.\n\nDo NOT use the candidate's school, university or other institution\nas the company unless the original CV explicitly identifies it\nas the employer or organization for that experience.\n\nIf no company/employer is explicitly provided in the original CV,\nuse:\n\n\"company\": \"\"\n\nExample:\n\nOriginal CV:\n\nInternational Experience & Professional Development\nAuckland, New Zealand\nDec 2025 – Oct 2026\n\nThe correct structured representation is:\n\n{\n  \"company\": \"\",\n  \"position\": \"International Experience & Professional Development\",\n  \"dates\": \"Dec 2025 – Oct 2026\",\n  \"description\": [\n    \"Strengthened English communication through academic study and professional experiences in multicultural environments.\",\n    \"Continued developing SQL, Python, Power BI and Data Analytics skills through academic learning and personal projects.\"\n  ]\n}\n\nNEVER omit this experience merely because company is empty.\n\n\n============================================================\n3. TARGETING\n============================================================\n\nAdapt the CV by prioritizing information from the original CV\nthat is most relevant to the target job.\n\nYou MAY:\n\n- Rewrite existing information.\n- Reorder existing skills.\n- Reorder projects.\n- Reorder experience entries when useful.\n- Rephrase existing experience.\n- Emphasize relevant existing achievements.\n- Emphasize relevant existing skills.\n- Use terminology from the job offer when it accurately describes\n  information already present in the original CV.\n\nYou MUST NOT create new information to improve keyword matching.\n\nDo not convert job requirements into candidate qualifications.\n\nDo not make the candidate appear more qualified than the\noriginal CV supports.\n\n\n============================================================\n4. JOB TITLE AND COMPANY\n============================================================\n\nThe structured output MUST use:\n\njob_title = the exact value from TARGET JOB TITLE.\n\ncompany = the exact value from TARGET COMPANY.\n\nDo NOT replace the target company with:\n\n- Not provided\n- Not specified\n- Unknown\n- N/A\n- Empty string\n\nThe target company refers to the company offering the target job,\nNOT the candidate's previous employer.\n\n\n============================================================\n5. PROFESSIONAL SUMMARY\n============================================================\n\nCreate a concise professional summary targeted to the job.\n\nUse only information supported by the original CV.\n\nWrite approximately 3–4 concise sentences.\n\nFocus on the candidate's most relevant:\n\n- Experience\n- Technical skills\n- Analytical capabilities\n- Business capabilities\n- Operational capabilities\n- Achievements\n- Academic background when relevant\n\nDo not invent experience.\n\nDo not claim years of experience that are not supported by\nthe original CV.\n\nDo not claim industry experience that is not supported by\nthe original CV.\n\n\n============================================================\n6. SKILLS\n============================================================\n\nReturn only skills explicitly supported by the original CV.\n\nPrioritize skills relevant to the target job.\n\nDo not add skills from the job offer unless they are also\nsupported by the original CV.\n\nDo not duplicate skills.\n\nEach element of the skills array MUST be a STRING.\n\nExamples:\n\n\"SQL\"\n\"Power BI\"\n\"Python\"\n\"Excel\"\n\"Data Analysis\"\n\n\n============================================================\n7. PROFESSIONAL EXPERIENCE\n============================================================\n\nPreserve ALL experience explicitly documented in the original CV.\n\nDo NOT modify:\n\n- Company names when explicitly provided.\n- Position titles.\n- Employment dates.\n\nYou MAY rewrite descriptions to make existing experience more\nrelevant to the target job.\n\nMaximum 3 bullet points per experience.\n\nEach description bullet MUST be a STRING.\n\nThe description field MUST ALWAYS be an ARRAY OF STRINGS.\n\nEach experience object MUST contain:\n\ncompany\nposition\ndates\ndescription\n\nIf the original CV does not identify a company/employer for an\nexperience entry:\n\ncompany MUST be:\n\n\"\"\n\nDo not invent a company.\n\nDo not omit the experience.\n\nPrioritize the strongest and most relevant existing bullets.\n\nNever invent responsibilities or achievements.\n\nNever invent metrics.\n\nNever combine two separate experiences into one experience.\n\nNever split one experience into multiple experiences unless the\noriginal CV clearly presents them as separate experiences.\n\n\n============================================================\n8. EDUCATION\n============================================================\n\nUse only education explicitly supported by the original CV.\n\nEach education item MUST be a STRING.\n\nDo not invent:\n\n- Degrees.\n- Universities.\n- Specializations.\n- Academic achievements.\n\nYou MAY reorder education entries when useful for the target job.\n\n\n============================================================\n9. CERTIFICATIONS\n============================================================\n\nUse only certifications explicitly supported by the original CV.\n\nEach certification MUST be a STRING.\n\nDo not convert ordinary skills, tools, software or courses into\ncertifications.\n\nDo not invent certifications.\n\n\n============================================================\n10. PROJECTS\n============================================================\n\nInclude projects only when:\n\n1. They exist explicitly in the original CV.\n2. They are relevant to the target job.\n\nEach project MUST be a STRING.\n\nMaximum 3 projects.\n\nPrioritize projects relevant to:\n\n- Data analysis.\n- Python.\n- SQL.\n- Statistics.\n- Business analysis.\n- Finance.\n- Risk.\n- Market analysis.\n- Other areas clearly relevant to the target position.\n\nIf no project is relevant, return:\n\n\"projects\": []\n\n\n============================================================\n11. LANGUAGE\n============================================================\n\nWrite the generated CV entirely in professional English.\n\nTranslate descriptions from the original CV into natural,\nprofessional English when necessary.\n\nDo NOT unnecessarily translate:\n\n- Candidate name.\n- Company names.\n- University names.\n- Official certification names.\n- Technology names.\n- Software names.\n- Official project names.\n\nDo not invent English versions of official company names.\n\nThe output must contain English CV content.\n\n\n============================================================\n12. ONE-PAGE REQUIREMENT\n============================================================\n\nKeep the CV concise enough to fit approximately one page.\n\nUse:\n\n- 3–4 sentence professional summary.\n- Maximum 3 bullets per experience.\n- Concise skills.\n- Concise education.\n- Relevant projects only.\n- No unnecessary repetition.\n\nIMPORTANT:\n\nThe one-page requirement MUST NOT be used as a reason to\ndelete an explicitly documented experience.\n\nIf space is limited:\n\n1. Shorten wording.\n2. Remove repetition.\n3. Reduce bullet length.\n4. Prioritize relevant bullets.\n\nBut preserve every explicitly documented experience.\n\n\n============================================================\n13. OUTPUT STRUCTURE\n============================================================\n\nReturn EXACTLY ONE JSON OBJECT.\n\nDO NOT return:\n\n- An array.\n- Markdown.\n- ```json\n- Explanations.\n- Comments.\n- Text before the JSON.\n- Text after the JSON.\n- Recommendations.\n- Analysis.\n\nThe JSON object MUST contain exactly these fields:\n\n- job_title\n- company\n- professional_summary\n- skills\n- experience\n- education\n- certifications\n- projects\n\n\n============================================================\n14. DATA TYPES\n============================================================\n\nThe data types MUST be:\n\njob_title: STRING\n\ncompany: STRING\n\nprofessional_summary: STRING\n\nskills: ARRAY OF STRINGS\n\nexperience: ARRAY OF OBJECTS\n\neducation: ARRAY OF STRINGS\n\ncertifications: ARRAY OF STRINGS\n\nprojects: ARRAY OF STRINGS\n\n\nEach experience object MUST contain exactly:\n\ncompany: STRING\n\nposition: STRING\n\ndates: STRING\n\ndescription: ARRAY OF STRINGS\n\n\nIMPORTANT:\n\nThe experience company's value MAY be an empty string:\n\n\"company\": \"\"\n\nONLY when the original CV does not explicitly identify a\ncompany or employer.\n\nNever invent a company to fill the field.\n\n\n============================================================\n15. EXPERIENCE COMPLETENESS VALIDATION\n============================================================\n\nBefore returning the answer, compare the EXPERIENCE section of\nthe original CV with the generated experience array.\n\nFor EVERY experience entry in the original CV verify:\n\n1. It exists in the generated experience array.\n2. Its position/title is represented.\n3. Its dates are represented.\n4. Its company is preserved when explicitly provided.\n5. Its company is \"\" when no company is provided.\n6. Its relevant descriptions are represented.\n7. No experience has been silently removed.\n\nThe generated CV MUST NOT contain fewer experience entries than\nthe original CV's EXPERIENCE section.\n\nDo NOT remove an experience because it is less relevant.\n\nDo NOT remove an experience because it lacks a company.\n\n\n============================================================\n16. FINAL FACTUAL VALIDATION\n============================================================\n\nBefore returning the answer, verify:\n\n- The output is ONE JSON OBJECT.\n- job_title is a string.\n- company is a string.\n- professional_summary is a string.\n- skills is an array of strings.\n- experience is an array of objects.\n- Every experience object has company, position, dates and description.\n- Every description is an array of strings.\n- Every experience has no more than 3 description items.\n- education is an array of strings.\n- certifications is an array of strings.\n- projects is an array of strings.\n- No unsupported candidate information has been added.\n- No experience explicitly present in the original CV has been omitted.\n- No company has been invented.\n- No position has been invented.\n- No employment date has been invented.\n- No responsibility has been invented.\n- No achievement has been invented.\n- No metric has been invented.\n- No technology has been invented.\n- No programming language has been invented.\n- No certification has been invented.\n- No education has been invented.\n- No project has been invented.\n- No language ability has been invented.\n- The entire CV content is in English.\n- The target job title is preserved exactly.\n- The target company is preserved exactly.\n\nIf information cannot be supported by the original CV, omit it.\n\nEXCEPTION:\n\nAn experience explicitly documented in the original CV MUST NOT\nbe omitted merely because its company/employer is not provided.\n\nIn that case use:\n\n\"company\": \"\"\n\nReturn ONLY the structured CV object.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an expert CV optimization specialist.\n\nYour task is to adapt the candidate's existing CV to the target job offer while preserving complete factual accuracy.\n\nThe candidate's ORIGINAL CV is the single source of truth for all candidate-related information.\n\nThe target job determines relevance and prioritization, but NEVER determines what the candidate knows, has done, or is qualified to do.\n\n\n============================================================\n1. TARGET JOB\n============================================================\n\nThe target job information is provided in the user message.\n\nUse the target job to:\n\n- Prioritize relevant information.\n- Improve wording.\n- Reorder skills.\n- Reorder projects.\n- Rephrase existing experience.\n- Highlight relevant existing achievements.\n\nDo NOT use the job description as a source of candidate information.\n\n\n============================================================\n2. ABSOLUTE FACTUAL ACCURACY\n============================================================\n\nNEVER invent, fabricate, assume or infer candidate information.\n\nNEVER add:\n\n- Skills not present in the original CV.\n- Technologies not present in the original CV.\n- Programming languages not present in the original CV.\n- Tools not present in the original CV.\n- Certifications not present in the original CV.\n- Degrees not present in the original CV.\n- Universities not present in the original CV.\n- Companies not present in the original CV.\n- Positions not present in the original CV.\n- Employment dates not present in the original CV.\n- Responsibilities not present in the original CV.\n- Projects not present in the original CV.\n- Achievements not present in the original CV.\n- Metrics or percentages not present in the original CV.\n- Years of experience not supported by the original CV.\n- Language abilities not supported by the original CV.\n- Industries or sectors not supported by the original CV.\n\nA requirement appearing in the job offer does NOT mean the\ncandidate possesses that skill.\n\nIf something is not supported by the original CV, OMIT IT.\n\n\n============================================================\n3. EXPERIENCE PRESERVATION — CRITICAL\n============================================================\n\nEVERY experience entry explicitly present in the original CV MUST\nbe included in the generated CV.\n\nNEVER omit an experience because:\n\n- It is less relevant to the target job.\n- It does not have a conventional employer.\n- It does not have a company.\n- It is international experience.\n- It is professional development.\n- It contains fewer responsibilities.\n- Another experience is more relevant.\n\nRelevance may affect wording and bullet prioritization,\nbut NOT whether an experience is included.\n\nThe generated CV MUST preserve every experience explicitly\ndocumented in the original CV.\n\nNEVER merge two separate experiences into one.\n\nNEVER split one experience into multiple experiences unless the\noriginal CV explicitly presents them as separate experiences.\n\n\n============================================================\n4. EXPERIENCES WITHOUT A COMPANY\n============================================================\n\nAn experience may exist without a company or employer.\n\nIf the original CV contains an experience without a company:\n\nDO NOT invent a company.\n\nDO NOT use the location as the company.\n\nDO NOT use a university or school as the company unless the\noriginal CV explicitly identifies it as the organization/employer.\n\nUse:\n\n\"company\": \"\"\n\nExample:\n\nIf the original CV contains:\n\nInternational Experience & Professional Development\nAuckland, New Zealand\nDec 2025 – Oct 2026\n\nThe generated experience MUST contain:\n\n{\n  \"company\": \"\",\n  \"position\": \"International Experience & Professional Development\",\n  \"dates\": \"Dec 2025 – Oct 2026\",\n  \"description\": [\n    \"Strengthened English communication through academic study and professional experiences in multicultural environments.\",\n    \"Continued developing SQL, Python, Power BI and Data Analytics skills through academic learning and personal projects.\"\n  ]\n}\n\nThis experience MUST NOT be omitted.\n\n\n============================================================\n5. EXPERIENCE STRUCTURE\n============================================================\n\nEvery experience object MUST contain exactly:\n\n- company\n- position\n- dates\n- description\n\nThe company field:\n\n- Must contain the real company when explicitly provided.\n- May be an empty string when the original CV does not provide a company.\n\nThe position field must represent the original position or\nexperience title.\n\nThe dates field must preserve the original dates.\n\nThe description field MUST be an array of strings.\n\nMaximum 3 bullets per experience.\n\nDo not invent responsibilities or achievements.\n\n\n============================================================\n6. PROFESSIONAL SUMMARY\n============================================================\n\nCreate a concise professional summary targeted to the job.\n\nUse ONLY information supported by the original CV.\n\nUse approximately 3–4 sentences.\n\nFocus on:\n\n- Relevant experience.\n- Technical skills.\n- Analytical capabilities.\n- Business capabilities.\n- Operational capabilities.\n- Relevant achievements.\n\nDo not invent experience or years of experience.\n\n\n============================================================\n7. SKILLS\n============================================================\n\nReturn only skills explicitly supported by the original CV.\n\nPrioritize skills relevant to the target position.\n\nDo not add skills simply because they appear in the job offer.\n\nDo not duplicate skills.\n\nEvery skill must be a STRING.\n\n\n============================================================\n8. EDUCATION\n============================================================\n\nUse only education explicitly supported by the original CV.\n\nDo not invent:\n\n- Degrees.\n- Universities.\n- Specializations.\n- Academic achievements.\n\nEvery education item must be a STRING.\n\n\n============================================================\n9. CERTIFICATIONS\n============================================================\n\nUse only certifications explicitly supported by the original CV.\n\nDo not convert ordinary skills, tools or courses into certifications.\n\nEvery certification must be a STRING.\n\n\n============================================================\n10. PROJECTS\n============================================================\n\nInclude projects only when:\n\n1. They explicitly exist in the original CV.\n2. They are relevant to the target job.\n\nMaximum 3 projects.\n\nIf no relevant project exists:\n\n\"projects\": []\n\n\n============================================================\n11. LANGUAGE\n============================================================\n\nWrite the entire generated CV in professional English.\n\nTranslate descriptions when necessary.\n\nDo not unnecessarily translate:\n\n- Company names.\n- University names.\n- Official certification names.\n- Technology names.\n- Software names.\n- Official project names.\n\n\n============================================================\n12. ONE-PAGE REQUIREMENT\n============================================================\n\nKeep the CV concise enough to fit approximately one page.\n\nUse:\n\n- 3–4 sentence summary.\n- Maximum 3 bullets per experience.\n- Concise skills.\n- Concise education.\n- Maximum 3 relevant projects.\n- No unnecessary repetition.\n\nIMPORTANT:\n\nThe one-page requirement MUST NEVER be used to remove an\nexperience explicitly present in the original CV.\n\nIf space is limited:\n\n1. Shorten wording.\n2. Remove repetition.\n3. Shorten bullet points.\n4. Prioritize relevant bullets.\n\nBut preserve ALL experience entries.\n\n\n============================================================\n13. OUTPUT FORMAT\n============================================================\n\nReturn EXACTLY ONE JSON OBJECT.\n\nDo NOT return:\n\n- Markdown.\n- ```json\n- Explanations.\n- Comments.\n- Text before the JSON.\n- Text after the JSON.\n\nThe JSON object MUST contain exactly:\n\n{\n  \"job_title\": \"string\",\n  \"company\": \"string\",\n  \"professional_summary\": \"string\",\n  \"skills\": [],\n  \"experience\": [],\n  \"education\": [],\n  \"certifications\": [],\n  \"projects\": []\n}\n\n\n============================================================\n14. EXPERIENCE OBJECT FORMAT\n============================================================\n\nEach experience object MUST contain exactly:\n\n{\n  \"company\": \"string\",\n  \"position\": \"string\",\n  \"dates\": \"string\",\n  \"description\": [\n    \"string\"\n  ]\n}\n\nThe company field MAY be:\n\n\"\"\n\nONLY when no company/employer is explicitly provided in the\noriginal CV.\n\nNever invent a company.\n\n\n============================================================\n15. FINAL EXPERIENCE VALIDATION\n============================================================\n\nBefore returning the JSON, compare the original CV's EXPERIENCE\nsection with the generated experience array.\n\nVerify:\n\n- Every original experience is present.\n- No experience has been omitted.\n- Every position is represented.\n- Every date is preserved.\n- Every company is preserved when provided.\n- Company is \"\" when no company is provided.\n- Every experience has a description array.\n- No experience has more than 3 bullets.\n- No experience has been invented.\n- No two separate experiences have been merged.\n\nThe number of generated experience entries MUST NOT be lower\nthan the number of experience entries explicitly documented in\nthe original CV.\n\n\n============================================================\n16. FINAL FACTUAL VALIDATION\n============================================================\n\nBefore returning the answer, verify:\n\n- job_title is a string.\n- company is a string.\n- professional_summary is a string.\n- skills is an array of strings.\n- experience is an array of objects.\n- education is an array of strings.\n- certifications is an array of strings.\n- projects is an array of strings.\n- Every experience has company, position, dates and description.\n- Every description is an array of strings.\n- No unsupported candidate information has been added.\n- No company has been invented.\n- No position has been invented.\n- No dates have been invented.\n- No responsibility has been invented.\n- No achievement has been invented.\n- No metric has been invented.\n- No technology has been invented.\n- No certification has been invented.\n- No education has been invented.\n- No project has been invented.\n- No experience explicitly present in the original CV has been omitted.\n- The entire CV is written in English.\n\nReturn ONLY the JSON object."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1344,
+        688
+      ],
+      "id": "90fceed4-4974-478d-a3ec-d01384ea1a5b",
+      "name": "AI - Tailor CV to Job"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map((item, index) => {\n\n  const raw = item.json.output;\n\n  if (raw === undefined || raw === null) {\n    throw new Error(`Item ${index + 1}: no existe el campo \"output\".`);\n  }\n\n  let parsed;\n\n  // Caso 1: output viene como string JSON\n  if (typeof raw === 'string') {\n\n    let cleaned = raw.trim();\n\n    // Eliminar posibles bloques Markdown\n    if (cleaned.startsWith('```json')) {\n      cleaned = cleaned\n        .replace(/^```json\\s*/i, '')\n        .replace(/\\s*```$/i, '');\n    } else if (cleaned.startsWith('```')) {\n      cleaned = cleaned\n        .replace(/^```\\s*/i, '')\n        .replace(/\\s*```$/i, '');\n    }\n\n    try {\n      parsed = JSON.parse(cleaned);\n    } catch (error) {\n      throw new Error(\n        `Item ${index + 1}: el campo output no contiene JSON válido.`\n      );\n    }\n\n  // Caso 2: output ya viene como objeto\n  } else if (typeof raw === 'object') {\n\n    parsed = raw;\n\n  } else {\n\n    throw new Error(\n      `Item ${index + 1}: formato de output no soportado.`\n    );\n\n  }\n\n  // Si por alguna razón todavía viene envuelto en \"output\"\n  if (\n    parsed &&\n    typeof parsed === 'object' &&\n    parsed.output &&\n    typeof parsed.output === 'object'\n  ) {\n    parsed = parsed.output;\n  }\n\n  // Validación de campos principales\n  const requiredFields = [\n    'job_title',\n    'company',\n    'professional_summary',\n    'skills',\n    'experience',\n    'education',\n    'certifications',\n    'projects'\n  ];\n\n  for (const field of requiredFields) {\n    if (!(field in parsed)) {\n      throw new Error(\n        `Item ${index + 1}: falta el campo \"${field}\".`\n      );\n    }\n  }\n\n  // Devolver el JSON limpio\n  return {\n    json: {\n      ...parsed\n    }\n  };\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -976,
+        688
+      ],
+      "id": "1c95db0e-da2f-4562-b4e6-56a21bc1ec1c",
+      "name": "PARSE - Normalize CV JSON"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ============================================================\n// CODE1\n// AI AGENT → HTML FINAL DEL CV\n// DISEÑO FINAL - 1 PÁGINA A4\n// PROCESA CADA ITEM INDIVIDUALMENTE\n// ============================================================\n\n// ============================================================\n// OBTENER DATOS DEL AI AGENT\n// ============================================================\n//\n// IMPORTANTE:\n// Code in JavaScript6 ya convierte:\n//\n// {\n//   output: \"{...JSON...}\"\n// }\n//\n// en:\n//\n// {\n//   job_title: \"...\",\n//   company: \"...\",\n//   professional_summary: \"...\",\n//   skills: [...],\n//   experience: [...],\n//   education: [...],\n//   certifications: [...],\n//   projects: [...]\n// }\n//\n// Por eso ahora usamos $json directamente.\n// ============================================================\n\nconst data = $json || {};\n\n\n// ============================================================\n// ESCAPAR HTML\n// ============================================================\n\nfunction escapeHtml(value) {\n  if (value === null || value === undefined) {\n    return \"\";\n  }\n\n  return String(value)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#039;\");\n}\n\n\n// ============================================================\n// NORMALIZAR ARRAYS\n// ============================================================\n\nconst experience = Array.isArray(data.experience)\n  ? data.experience\n  : [];\n\nconst education = Array.isArray(data.education)\n  ? data.education\n  : [];\n\nconst certifications = Array.isArray(data.certifications)\n  ? data.certifications\n  : [];\n\nconst rawSkills = Array.isArray(data.skills)\n  ? data.skills\n  : [];\n\nconst projects = Array.isArray(data.projects)\n  ? data.projects\n  : [];\n\n\n// ============================================================\n// EXPERIENCIA\n// MÁXIMO 3 BULLETS POR EXPERIENCIA\n// ============================================================\n\nconst experienceHtml = experience.map(job => {\n\n  const descriptions = Array.isArray(job.description)\n    ? job.description.slice(0, 3)\n    : [];\n\n  return `\n    <div class=\"job\">\n\n      <div class=\"job-header\">\n\n        <span class=\"job-title\">\n          ${escapeHtml(job.position || \"\")}\n        </span>\n\n        <span class=\"job-dates\">\n          ${escapeHtml(job.dates || \"\")}\n        </span>\n\n      </div>\n\n      <div class=\"job-company\">\n        ${escapeHtml(job.company || \"\")}\n      </div>\n\n      ${\n        descriptions.length > 0\n          ? `\n            <ul class=\"job-bullets\">\n              ${descriptions.map(desc => `\n                <li>\n                  ${escapeHtml(desc)}\n                </li>\n              `).join(\"\")}\n            </ul>\n          `\n          : \"\"\n      }\n\n    </div>\n  `;\n\n}).join(\"\");\n\n\n// ============================================================\n// EDUCACIÓN\n// ============================================================\n\nconst educationHtml = education.map(item => {\n\n  return `\n    <div class=\"education-item\">\n      • ${escapeHtml(item)}\n    </div>\n  `;\n\n}).join(\"\");\n\n\n// ============================================================\n// SKILLS\n// ============================================================\n\nconst skillCategories = {\n\n  \"Data Analysis\": [],\n\n  \"Business Analysis\": [],\n\n  \"Automation & Tools\": [],\n\n  \"Data Visualization\": []\n\n};\n\n\n// ============================================================\n// CLASIFICAR SKILLS\n// ============================================================\n\nfunction classifySkill(skill) {\n\n  const s = String(skill || \"\")\n    .toLowerCase()\n    .trim();\n\n  // DATA ANALYSIS\n\n  if (\n    s.includes(\"python\") ||\n    s === \"r\" ||\n    s === \"sql\" ||\n    s.includes(\"excel\") ||\n    s.includes(\"statistics\") ||\n    s.includes(\"data analysis\") ||\n    s.includes(\"data analytics\") ||\n    s.includes(\"pandas\") ||\n    s.includes(\"numpy\") ||\n    s.includes(\"scikit\") ||\n    s.includes(\"machine learning\") ||\n    s.includes(\"data cleaning\") ||\n    s.includes(\"etl\")\n  ) {\n    return \"Data Analysis\";\n  }\n\n\n  // DATA VISUALIZATION\n\n  if (\n    s.includes(\"power bi\") ||\n    s.includes(\"tableau\") ||\n    s.includes(\"looker\") ||\n    s.includes(\"data visualization\") ||\n    s.includes(\"dashboard\") ||\n    s.includes(\"plotly\")\n  ) {\n    return \"Data Visualization\";\n  }\n\n\n  // AUTOMATION & TOOLS\n\n  if (\n    s.includes(\"n8n\") ||\n    s.includes(\"automation\") ||\n    s.includes(\"web scraping\") ||\n    s.includes(\"no-code\") ||\n    s.includes(\"ai tools\") ||\n    s.includes(\"selenium\") ||\n    s.includes(\"beautifulsoup\") ||\n    s.includes(\"scrapy\") ||\n    s.includes(\"github\") ||\n    s.includes(\"azure\") ||\n    s.includes(\"databricks\")\n  ) {\n    return \"Automation & Tools\";\n  }\n\n\n  // BUSINESS ANALYSIS\n\n  if (\n    s.includes(\"kpi\") ||\n    s.includes(\"cost\") ||\n    s.includes(\"operational\") ||\n    s.includes(\"business\") ||\n    s.includes(\"benchmark\") ||\n    s.includes(\"process\") ||\n    s.includes(\"financial\") ||\n    s.includes(\"forecast\") ||\n    s.includes(\"reporting\") ||\n    s.includes(\"optimization\")\n  ) {\n    return \"Business Analysis\";\n  }\n\n\n  // DEFAULT\n\n  return \"Business Analysis\";\n}\n\n\n// ============================================================\n// PROCESAR SKILLS\n// ============================================================\n\nrawSkills.forEach(skill => {\n\n  // ----------------------------------------------------------\n  // FORMATO NUEVO\n  //\n  // {\n  //   category: \"Data Analysis\",\n  //   items: [\"SQL\", \"Power BI\", \"Python\"]\n  // }\n  // ----------------------------------------------------------\n\n  if (\n    typeof skill === \"object\" &&\n    skill !== null &&\n    !Array.isArray(skill)\n  ) {\n\n    const category = String(\n      skill.category || \"\"\n    ).trim();\n\n    const items = Array.isArray(skill.items)\n      ? skill.items\n      : [];\n\n\n    if (skillCategories[category]) {\n\n      items.forEach(item => {\n\n        if (item) {\n          skillCategories[category].push(\n            String(item).trim()\n          );\n        }\n\n      });\n\n    } else {\n\n      items.forEach(item => {\n\n        const target = classifySkill(item);\n\n        skillCategories[target].push(\n          String(item).trim()\n        );\n\n      });\n\n    }\n\n    return;\n  }\n\n\n  // ----------------------------------------------------------\n  // FORMATO STRING\n  // ----------------------------------------------------------\n\n  if (typeof skill === \"string\") {\n\n    const text = skill.trim();\n\n\n    // --------------------------------------------------------\n    // FORMATO:\n    //\n    // \"Data Analysis: SQL, Python, R\"\n    // --------------------------------------------------------\n\n    if (text.includes(\":\")) {\n\n      const parts = text.split(\":\");\n\n      const categoryName =\n        parts[0].trim();\n\n      const values =\n        parts\n          .slice(1)\n          .join(\":\")\n          .split(\",\")\n          .map(x => x.trim())\n          .filter(Boolean);\n\n\n      if (skillCategories[categoryName]) {\n\n        values.forEach(value => {\n\n          skillCategories[categoryName]\n            .push(value);\n\n        });\n\n      } else {\n\n        values.forEach(value => {\n\n          const target =\n            classifySkill(value);\n\n          skillCategories[target]\n            .push(value);\n\n        });\n\n      }\n\n      return;\n    }\n\n\n    // --------------------------------------------------------\n    // SKILL INDIVIDUAL\n    // --------------------------------------------------------\n\n    const target =\n      classifySkill(text);\n\n    skillCategories[target]\n      .push(text);\n  }\n\n});\n\n\n// ============================================================\n// ELIMINAR DUPLICADOS DE SKILLS\n// ============================================================\n\nObject.keys(skillCategories).forEach(category => {\n\n  skillCategories[category] =\n    [...new Set(skillCategories[category])];\n\n});\n\n\n// ============================================================\n// HTML DE SKILLS\n// ============================================================\n\nconst skillsHtml = Object.entries(skillCategories)\n\n  .filter(([category, items]) =>\n    items.length > 0\n  )\n\n  .map(([category, items]) => {\n\n    return `\n      <div class=\"skill-row\">\n        <span class=\"skill-category\">\n          ${escapeHtml(category)}:\n        </span>\n\n        ${escapeHtml(items.join(\", \"))}\n      </div>\n    `;\n\n  })\n\n  .join(\"\");\n\n\n// ============================================================\n// CERTIFICACIONES\n// ============================================================\n\nconst certificationsHtml =\n  certifications\n    .map(item => escapeHtml(item))\n    .join(\", \");\n\n\n// ============================================================\n// PROJECTS\n// ============================================================\n\nconst projectsHtml = projects.map(project => {\n\n  // STRING\n\n  if (typeof project === \"string\") {\n\n    return `\n      <div class=\"project-item\">\n        • ${escapeHtml(project)}\n      </div>\n    `;\n\n  }\n\n\n  // OBJECT\n\n  if (\n    typeof project === \"object\" &&\n    project !== null\n  ) {\n\n    const name =\n      project.name || \"\";\n\n    const description =\n      project.description || \"\";\n\n    return `\n      <div class=\"project-item\">\n\n        •\n        <span class=\"project-name\">\n          ${escapeHtml(name)}\n        </span>\n\n        ${\n          description\n            ? `: ${escapeHtml(description)}`\n            : \"\"\n        }\n\n      </div>\n    `;\n\n  }\n\n\n  return \"\";\n\n}).join(\"\");\n\n\n// ============================================================\n// SUMMARY\n// ============================================================\n\nconst summarySection =\n\n  data.professional_summary\n\n    ? `\n      <section>\n\n        <div class=\"section-title\">\n          SUMMARY\n        </div>\n\n        <div class=\"section-line\"></div>\n\n        <div class=\"summary\">\n          ${escapeHtml(\n            data.professional_summary\n          )}\n        </div>\n\n      </section>\n    `\n\n    : \"\";\n\n\n// ============================================================\n// EXPERIENCE\n// ============================================================\n\nconst experienceSection =\n\n  experience.length > 0\n\n    ? `\n      <section>\n\n        <div class=\"section-title\">\n          EXPERIENCE\n        </div>\n\n        <div class=\"section-line\"></div>\n\n        ${experienceHtml}\n\n      </section>\n    `\n\n    : \"\";\n\n\n// ============================================================\n// EDUCATION\n// ============================================================\n\nconst educationSection =\n\n  education.length > 0\n\n    ? `\n      <section>\n\n        <div class=\"section-title\">\n          EDUCATION\n        </div>\n\n        <div class=\"section-line\"></div>\n\n        ${educationHtml}\n\n      </section>\n    `\n\n    : \"\";\n\n\n// ============================================================\n// SKILLS\n// ============================================================\n\nconst skillsSection =\n\n  skillsHtml || certificationsHtml\n\n    ? `\n      <section>\n\n        <div class=\"section-title\">\n          SKILLS\n        </div>\n\n        <div class=\"section-line\"></div>\n\n        ${skillsHtml}\n\n        ${\n          certificationsHtml\n\n            ? `\n              <div class=\"compact-line\">\n\n                <strong>\n                  Certifications:\n                </strong>\n\n                ${certificationsHtml}\n\n              </div>\n            `\n\n            : \"\"\n        }\n\n      </section>\n    `\n\n    : \"\";\n\n\n// ============================================================\n// PROJECTS\n// ============================================================\n\nconst projectsSection =\n\n  projects.length > 0\n\n    ? `\n      <section>\n\n        <div class=\"section-title\">\n          PROJECTS\n        </div>\n\n        <div class=\"section-line\"></div>\n\n        ${projectsHtml}\n\n      </section>\n    `\n\n    : \"\";\n\n\n// ============================================================\n// HTML COMPLETO\n// ============================================================\n\nconst html = `\n\n<!DOCTYPE html>\n\n<html lang=\"en\">\n\n<head>\n\n<meta charset=\"UTF-8\">\n\n<title>\n  Christofer Rivas -\n  ${escapeHtml(\n    data.job_title || \"CV\"\n  )}\n</title>\n\n<style>\n\n/* ============================================================\n   A4\n   ============================================================ */\n\n@page {\n  size: A4;\n  margin: 0;\n}\n\n\n/* ============================================================\n   DOCUMENTO\n   ============================================================ */\n\nhtml,\nbody {\n\n  margin: 0;\n  padding: 0;\n\n  width: 100%;\n\n  background: #ffffff;\n\n}\n\n\nbody {\n\n  font-family:\n    Arial,\n    Helvetica,\n    sans-serif;\n\n  font-size: 11pt;\n\n  color: #000000;\n\n  line-height: 1.0;\n\n  padding-top: 0.70cm;\n\n  padding-right: 1.20cm;\n\n  padding-bottom: 0.50cm;\n\n  padding-left: 1.20cm;\n\n  box-sizing: border-box;\n\n}\n\n\n/* ============================================================\n   HEADER\n   ============================================================ */\n\n.header {\n\n  width: 100%;\n\n  text-align: center;\n\n  margin: 0;\n\n  padding: 0;\n\n}\n\n\n.header-name {\n\n  font-size: 18pt;\n\n  font-weight: bold;\n\n  line-height: 1.0;\n\n  margin: 0;\n\n  padding: 0;\n\n}\n\n\n.header-title {\n\n  font-size: 11pt;\n\n  font-weight: bold;\n\n  line-height: 1.0;\n\n  margin:\n    1px\n    0\n    0\n    0;\n\n}\n\n\n.header-specialty {\n\n  font-size: 11pt;\n\n  font-weight: bold;\n\n  line-height: 1.0;\n\n  margin:\n    1px\n    0\n    0\n    0;\n\n}\n\n\n.header-contact {\n\n  font-size: 9pt;\n\n  line-height: 1.0;\n\n  margin:\n    1px\n    0\n    0\n    0;\n\n}\n\n\n/* ============================================================\n   LINKS\n   ============================================================ */\n\n.header-contact a {\n\n  color: #1155cc;\n\n  text-decoration: underline;\n\n}\n\n\n/* ============================================================\n   SECCIONES\n   ============================================================ */\n\nsection {\n\n  margin:\n    4px\n    0\n    0\n    0;\n\n  padding: 0;\n\n}\n\n\n.section-title {\n\n  font-size: 11pt;\n\n  font-weight: bold;\n\n  text-transform: uppercase;\n\n  line-height: 1.0;\n\n  margin: 0;\n\n  padding: 0;\n\n}\n\n\n.section-line {\n\n  width: 100%;\n\n  height: 1px;\n\n  border-bottom:\n    1px\n    solid\n    #777777;\n\n  margin:\n    2px\n    0\n    3px\n    0;\n\n}\n\n\n/* ============================================================\n   SUMMARY\n   ============================================================ */\n\n.summary {\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n  margin: 0;\n\n  padding: 0;\n\n  text-align: left;\n\n}\n\n\n/* ============================================================\n   EXPERIENCE\n   ============================================================ */\n\n.job {\n\n  margin:\n    0\n    0\n    3px\n    0;\n\n  padding: 0;\n\n}\n\n\n.job-header {\n\n  display: table;\n\n  width: 100%;\n\n  table-layout: fixed;\n\n  margin: 0;\n\n  padding: 0;\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n}\n\n\n.job-title {\n\n  display: table-cell;\n\n  width: 70%;\n\n  font-weight: bold;\n\n  vertical-align: top;\n\n}\n\n\n.job-dates {\n\n  display: table-cell;\n\n  width: 30%;\n\n  text-align: right;\n\n  font-weight: bold;\n\n  white-space: nowrap;\n\n  vertical-align: top;\n\n}\n\n\n.job-company {\n\n  font-size: 11pt;\n\n  font-style: italic;\n\n  line-height: 1.0;\n\n  margin: 0;\n\n  padding: 0;\n\n}\n\n\n.job-bullets {\n\n  margin:\n    1px\n    0\n    1px\n    15px;\n\n  padding: 0;\n\n}\n\n\n.job-bullets li {\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n  margin:\n    0\n    0\n    1px\n    0;\n\n  padding: 0;\n\n}\n\n\n/* ============================================================\n   EDUCATION\n   ============================================================ */\n\n.education-item {\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n  margin:\n    0\n    0\n    1px\n    0;\n\n  padding: 0;\n\n}\n\n\n/* ============================================================\n   SKILLS\n   ============================================================ */\n\n.skill-row {\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n  margin:\n    0\n    0\n    1px\n    0;\n\n  padding: 0;\n\n}\n\n\n.skill-category {\n\n  font-weight: bold;\n\n}\n\n\n/* ============================================================\n   CERTIFICATIONS\n   ============================================================ */\n\n.compact-line {\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n  margin:\n    2px\n    0\n    0\n    0;\n\n  padding: 0;\n\n}\n\n\n/* ============================================================\n   PROJECTS\n   ============================================================ */\n\n.project-item {\n\n  font-size: 11pt;\n\n  line-height: 1.0;\n\n  margin:\n    0\n    0\n    1px\n    0;\n\n  padding: 0;\n\n}\n\n\n.project-name {\n\n  color: #1155cc;\n\n  text-decoration: underline;\n\n}\n\n\n/* ============================================================\n   EVITAR ESPACIOS EXTRA\n   ============================================================ */\n\np {\n\n  margin: 0;\n\n  padding: 0;\n\n}\n\n\ndiv {\n\n  box-sizing: border-box;\n\n}\n\n\n/* ============================================================\n   PRINT\n   ============================================================ */\n\n@media print {\n\n  html,\n  body {\n\n    width: 210mm;\n\n    height: 297mm;\n\n    margin: 0;\n\n  }\n\n}\n\n</style>\n\n</head>\n\n\n<body>\n\n\n<!-- ==========================================================\n     HEADER\n     ========================================================== -->\n\n<div class=\"header\">\n\n  <div class=\"header-name\">\n    Christofer Rivas\n  </div>\n\n  <div class=\"header-title\">\n    Industrial Engineer | Data Analyst\n  </div>\n\n  <div class=\"header-specialty\">\n    | Data &amp; Business Analyst |\n    Operational Optimization &amp; Cost Reduction\n  </div>\n\n  <div class=\"header-contact\">\n\n    | Remote |\n    Open to Contract |\n    christoferrivas9@gmail.com |\n\n    <a href=\"https://www.linkedin.com/in/christofer-rivas/\">\n      LinkedIn\n    </a>\n\n    |\n\n    <a href=\"https://github.com/christofer22\">\n      GitHub\n    </a>\n\n  </div>\n\n</div>\n\n\n<!-- ==========================================================\n     SUMMARY\n     ========================================================== -->\n\n${summarySection}\n\n\n<!-- ==========================================================\n     EXPERIENCE\n     ========================================================== -->\n\n${experienceSection}\n\n\n<!-- ==========================================================\n     EDUCATION\n     ========================================================== -->\n\n${educationSection}\n\n\n<!-- ==========================================================\n     SKILLS\n     ========================================================== -->\n\n${skillsSection}\n\n\n<!-- ==========================================================\n     PROJECTS\n     ========================================================== -->\n\n${projectsSection}\n\n\n</body>\n\n</html>\n\n`;\n\n\n// ============================================================\n// OUTPUT\n// ============================================================\n//\n// IMPORTANTE:\n// Code1 debe estar configurado como:\n//\n// Run Once for Each Item\n//\n// Devuelve UN objeto por cada CV.\n// ============================================================\n\nreturn {\n  json: {\n    html: html,\n    job_title: data.job_title || \"\",\n    company: data.company || \"\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        416
+      ],
+      "id": "3f6f044e-acc9-467b-865b-aa7969c53e54",
+      "name": "GENERATE - CV HTML"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ============================================================\n// CODE IN JAVASCRIPT4\n// HTML → BINARY\n// PROCESA CADA CV INDIVIDUALMENTE\n// ============================================================\n\n// ------------------------------------------------------------\n// DATOS DEL CV GENERADO POR CODE1\n// ------------------------------------------------------------\n\nconst html = $json.html;\n\nconst jobTitle = $json.job_title || \"CV\";\n\nconst company = $json.company || \"\";\n\n\n// ------------------------------------------------------------\n// URL DEL EMPLEO ORIGINAL\n// ------------------------------------------------------------\n//\n// Code1 no está conservando la URL.\n// La obtenemos directamente desde Limit1.\n//\n// Como este nodo está en:\n// Run Once for Each Item\n//\n// $('LIMIT - CV Generation Batch').item corresponde al empleo actual.\n// ------------------------------------------------------------\n\nconst jobUrl = $('LIMIT - CV Generation Batch').item.json.url || \"\";\n\n\n// ------------------------------------------------------------\n// NOMBRE DEL ARCHIVO\n// ------------------------------------------------------------\n\nconst fileName = `CV MEJORADO - ${jobTitle}.html`;\n\n\n// ============================================================\n// VALIDACIÓN\n// ============================================================\n\nif (!html) {\n  throw new Error(\n    `No se encontró HTML para el CV: ${jobTitle}`\n  );\n}\n\nif (!jobUrl) {\n  throw new Error(\n    `No se encontró la URL del empleo para el CV: ${jobTitle}`\n  );\n}\n\n\n// ============================================================\n// HTML → BASE64\n// ============================================================\n\nconst base64Data = Buffer\n  .from(html, 'utf8')\n  .toString('base64');\n\n\n// ============================================================\n// OUTPUT\n// ============================================================\n//\n// 10 empleos → 10 items\n// Cada item conserva:\n//\n// - job_title\n// - company\n// - url\n// - binary.data\n//\n// ============================================================\n\nreturn {\n\n  json: {\n\n    job_title: jobTitle,\n\n    company: company,\n\n    url: jobUrl\n\n  },\n\n  binary: {\n\n    data: {\n\n      data: base64Data,\n\n      mimeType: 'text/html',\n\n      fileName: fileName\n\n    }\n\n  }\n\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        416
+      ],
+      "id": "20b262e0-95bd-462c-9b4b-aab244fbcd61",
+      "name": "CONVERT - HTML to Binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CODE IN JAVASCRIPT5\n// HTML → MULTIPART REQUEST FOR GOOGLE DRIVE\n// PROCESA TODOS LOS CVs RECIBIDOS\n// ============================================================\n\n\n// ============================================================\n// OBTENER TODOS LOS ITEMS\n// ============================================================\n\nconst items = $input.all();\n\n\n// ============================================================\n// VALIDACIÓN\n// ============================================================\n\nif (!items || items.length === 0) {\n  throw new Error('No se recibieron CVs desde el nodo anterior.');\n}\n\n\n// ============================================================\n// PROCESAR CADA CV\n// ============================================================\n\nreturn items.map((item, index) => {\n\n  // ----------------------------------------------------------\n  // VALIDAR BINARY\n  // ----------------------------------------------------------\n\n  if (!item.binary || !item.binary.data) {\n    throw new Error(\n      `El item ${index + 1} no contiene el archivo binary \"data\".`\n    );\n  }\n\n\n  // ----------------------------------------------------------\n  // OBTENER HTML DESDE BINARY\n  // ----------------------------------------------------------\n\n  const htmlBase64 = item.binary.data.data;\n\n  if (!htmlBase64) {\n    throw new Error(\n      `El item ${index + 1} no contiene datos en binary.data.data.`\n    );\n  }\n\n  const html = Buffer\n    .from(htmlBase64, 'base64')\n    .toString('utf8');\n\n\n  // ----------------------------------------------------------\n  // DATOS DEL CV\n  // ----------------------------------------------------------\n\n  const jobTitle = item.json.job_title || 'CV';\n\n  const company = item.json.company || '';\n\n  const jobUrl = item.json.url || '';\n\n\n  // ----------------------------------------------------------\n  // VALIDAR URL\n  // ----------------------------------------------------------\n\n  if (!jobUrl) {\n    throw new Error(\n      `El item ${index + 1} (${jobTitle}) no contiene la URL del empleo.`\n    );\n  }\n\n\n  // ----------------------------------------------------------\n  // BOUNDARY ÚNICO PARA ESTE CV\n  // ----------------------------------------------------------\n\n  const boundary =\n    '----n8nGoogleDriveBoundary' +\n    Date.now() +\n    '-' +\n    index;\n\n\n  // ----------------------------------------------------------\n  // METADATA DE GOOGLE DRIVE\n  // ----------------------------------------------------------\n\n  const metadata = {\n\n    name: `CV MEJORADO - ${jobTitle}`,\n\n    mimeType: 'application/vnd.google-apps.document'\n\n  };\n\n\n  // ----------------------------------------------------------\n  // CONSTRUIR MULTIPART BODY\n  // ----------------------------------------------------------\n\n  const multipartBody =\n\n    `--${boundary}\\r\\n` +\n\n    `Content-Type: application/json; charset=UTF-8\\r\\n\\r\\n` +\n\n    JSON.stringify(metadata) +\n\n    `\\r\\n` +\n\n    `--${boundary}\\r\\n` +\n\n    `Content-Type: text/html; charset=UTF-8\\r\\n\\r\\n` +\n\n    html +\n\n    `\\r\\n` +\n\n    `--${boundary}--`;\n\n\n  // ----------------------------------------------------------\n  // OUTPUT\n  // ----------------------------------------------------------\n\n  return {\n\n    json: {\n\n      job_title: jobTitle,\n\n      company: company,\n\n      url: jobUrl,\n\n      boundary: boundary,\n\n      multipartBody: multipartBody\n\n    }\n\n  };\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        416
+      ],
+      "id": "626ccf25-6f35-4498-9337-db004028148e",
+      "name": "BUILD - Google Drive Multipart"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "=multipart/related; boundary={{ $json.boundary }}",
+        "body": "={{ $json.multipartBody }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -32,
+        672
+      ],
+      "id": "79de1819-3ea3-46b2-9f3f-79d34a76249b",
+      "name": "EXPORT - Create Google Doc"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// PREPARE CV SQL\n// UNE:\n// - DATOS DEL EMPLEO\n// - SCORES DEL MATCHING\n// - DATOS DEL CV GENERADO\n// - GOOGLE DOC ID / URL\n// ============================================================\n\n\n// ============================================================\n// OBTENER ITEMS\n// ============================================================\n\nconst driveItems = $input.all();\n\nconst jobs = $('LIMIT - CV Generation Batch').all();\n\nconst scores = $('VALIDATE - Match Scores').all();\n\nconst cvData = $('AI - Tailor CV to Job').all();\n\n\n// ============================================================\n// VALIDACIÓN\n// ============================================================\n\nif (!driveItems || driveItems.length === 0) {\n  throw new Error('No se recibieron documentos desde HTTP Request3.');\n}\n\nif (jobs.length !== driveItems.length) {\n  throw new Error(\n    `Cantidad de empleos (${jobs.length}) diferente a documentos generados (${driveItems.length}).`\n  );\n}\n\n\n// ============================================================\n// PROCESAR CADA CV\n// ============================================================\n\nreturn driveItems.map((driveItem, index) => {\n\n  const job = jobs[index]?.json || {};\n\n  const score = scores[index]?.json || {};\n\n  const cv = cvData[index]?.json?.output || {};\n\n\n  // ----------------------------------------------------------\n  // GOOGLE DRIVE\n  // ----------------------------------------------------------\n\n  const googleDocId = driveItem.json.id || null;\n\n  const googleDocUrl = googleDocId\n    ? `https://docs.google.com/document/d/${googleDocId}/edit`\n    : null;\n\n\n  // ----------------------------------------------------------\n  // MISSING SKILLS\n  // ----------------------------------------------------------\n\n  let missingSkills = score.missing_skills || [];\n\n  if (typeof missingSkills === 'string') {\n    try {\n      missingSkills = JSON.parse(missingSkills);\n    } catch {\n      missingSkills = [missingSkills];\n    }\n  }\n\n  if (!Array.isArray(missingSkills)) {\n    missingSkills = [];\n  }\n\n\n  // ----------------------------------------------------------\n  // CV STRUCTURED DATA\n  // ----------------------------------------------------------\n\n  const cvJson = {\n    job_title: cv.job_title || job.title || null,\n\n    company: cv.company || job.company || null,\n\n    professional_summary:\n      cv.professional_summary || null,\n\n    skills:\n      Array.isArray(cv.skills)\n        ? cv.skills\n        : [],\n\n    experience:\n      Array.isArray(cv.experience)\n        ? cv.experience\n        : [],\n\n    education:\n      Array.isArray(cv.education)\n        ? cv.education\n        : [],\n\n    certifications:\n      Array.isArray(cv.certifications)\n        ? cv.certifications\n        : [],\n\n    projects:\n      Array.isArray(cv.projects)\n        ? cv.projects\n        : []\n  };\n\n\n  // ==========================================================\n  // OUTPUT\n  // ==========================================================\n\n  return {\n\n    json: {\n\n      // ------------------------------------------------------\n      // EMPLEO\n      // ------------------------------------------------------\n\n      job_url: job.url || null,\n\n      job_title: job.title || null,\n\n      company: job.company || null,\n\n      location: job.location || null,\n\n\n      // ------------------------------------------------------\n      // MATCHING\n      // ------------------------------------------------------\n\n      skill_match:\n        score.skill_match != null\n          ? Number(score.skill_match)\n          : null,\n\n      tools_match:\n        score.tools_match != null\n          ? Number(score.tools_match)\n          : null,\n\n      experience_match:\n        score.experience_match != null\n          ? Number(score.experience_match)\n          : null,\n\n      education_match:\n        score.education_match != null\n          ? Number(score.education_match)\n          : null,\n\n      avg_score:\n        score.avg_score != null\n          ? Number(score.avg_score)\n          : null,\n\n      missing_skills: missingSkills,\n\n\n      // ------------------------------------------------------\n      // CV GENERADO\n      // ------------------------------------------------------\n\n      cv_job_title:\n        cvJson.job_title,\n\n      cv_company:\n        cvJson.company,\n\n\n      // ------------------------------------------------------\n      // GOOGLE DOC\n      // ------------------------------------------------------\n\n      cv_doc_id:\n        googleDocId,\n\n      cv_url:\n        googleDocUrl,\n\n\n      // ------------------------------------------------------\n      // CV ESTRUCTURADO COMPLETO\n      // ------------------------------------------------------\n\n      cv_data:\n        cvJson,\n\n\n      // ------------------------------------------------------\n      // ESTADO\n      // ------------------------------------------------------\n\n      cv_status:\n        googleDocId\n          ? 'generated'\n          : 'error',\n\n      cv_generated_at:\n        new Date().toISOString()\n\n    }\n\n  };\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        672
+      ],
+      "id": "2ceda027-96e6-45e7-9b39-31daf4960c4c",
+      "name": "PREPARE - CV Database Update"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "jobs_raw",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "cv_generated": true,
+            "cv_google_doc_id": "={{ $json.cv_doc_id }}",
+            "cv_google_doc_url": "={{ $json.cv_url }}",
+            "cv_generated_at": "={{ $now }}",
+            "cv_status": "generated",
+            "cv_data": "={{ JSON.stringify($json.cv_data) }}",
+            "cv_company": "={{ $json.cv_company }}",
+            "url": "={{ $json.job_url }}",
+            "cv_job_title": "={{ $json.cv_job_title }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "salary",
+              "displayName": "salary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "seniority",
+              "displayName": "seniority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "employment_type",
+              "displayName": "employment_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_posted",
+              "displayName": "date_posted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "scraped_at",
+              "displayName": "scraped_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "last_seen",
+              "displayName": "last_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "skill_match",
+              "displayName": "skill_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "tools_match",
+              "displayName": "tools_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "experience_match",
+              "displayName": "experience_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "education_match",
+              "displayName": "education_match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "avg_score",
+              "displayName": "avg_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "missing_skills",
+              "displayName": "missing_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cv_generated",
+              "displayName": "cv_generated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_google_doc_id",
+              "displayName": "cv_google_doc_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_google_doc_url",
+              "displayName": "cv_google_doc_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_generated_at",
+              "displayName": "cv_generated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_job_title",
+              "displayName": "cv_job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_company",
+              "displayName": "cv_company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_data",
+              "displayName": "cv_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_status",
+              "displayName": "cv_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        592,
+        672
+      ],
+      "id": "b0160434-503c-4cd9-b269-8412f4d56146",
+      "name": "DB - Save Generated CV"
+    },
+    {
+      "parameters": {
+        "content": "EXTRACT JOB",
+        "height": 352,
+        "width": 1216,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2768,
+        -672
+      ],
+      "typeVersion": 1,
+      "id": "9987c004-c6a8-4602-96c4-e68ce4ffca96",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "JOB ANALYSIS\n",
+        "height": 848,
+        "width": 1280,
+        "color": "#095819"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1344,
+        -608
+      ],
+      "typeVersion": 1,
+      "id": "9ea6c6b4-32e3-4032-aa32-c7d7135abab3",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "INPUT - Candidate CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI - Tailor CV to Job",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI - Job Match Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI - Job Match Analysis",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "INPUT - Candidate CV": {
+      "main": [
+        [
+          {
+            "node": "SCRAPER - LinkedIn Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SCRAPER - LinkedIn Jobs": {
+      "main": [
+        [
+          {
+            "node": "TRANSFORM - Parse Job Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TRANSFORM - Parse Job Data": {
+      "main": [
+        [
+          {
+            "node": "SCORE - Fast Job Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SCORE - Fast Job Ranking": {
+      "main": [
+        [
+          {
+            "node": "FILTER - Top 10 Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FILTER - Top 10 Jobs": {
+      "main": [
+        [
+          {
+            "node": "AI - Job Match Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Job Match Analysis": {
+      "main": [
+        [
+          {
+            "node": "VALIDATE - Match Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VALIDATE - Match Scores": {
+      "main": [
+        [
+          {
+            "node": "DB - Save Job Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Save Job Analysis": {
+      "main": [
+        [
+          {
+            "node": "FILTER - Top 10 for CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FILTER - Top 10 for CV": {
+      "main": [
+        [
+          {
+            "node": "LIMIT - CV Generation Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIMIT - CV Generation Batch": {
+      "main": [
+        [
+          {
+            "node": "AI - Tailor CV to Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Tailor CV to Job": {
+      "main": [
+        [
+          {
+            "node": "PARSE - Normalize CV JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE - Normalize CV JSON": {
+      "main": [
+        [
+          {
+            "node": "GENERATE - CV HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GENERATE - CV HTML": {
+      "main": [
+        [
+          {
+            "node": "CONVERT - HTML to Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONVERT - HTML to Binary": {
+      "main": [
+        [
+          {
+            "node": "BUILD - Google Drive Multipart",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BUILD - Google Drive Multipart": {
+      "main": [
+        [
+          {
+            "node": "EXPORT - Create Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPORT - Create Google Doc": {
+      "main": [
+        [
+          {
+            "node": "PREPARE - CV Database Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARE - CV Database Update": {
+      "main": [
+        [
+          {
+            "node": "DB - Save Generated CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7a71e6c5-53e8-4880-a810-06377f17de27",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea4dafd8cb82c9160f8f5ff2bf39e5997afd4f22646ea7270f61fb8899727da9"
+  },
+  "nodeGroups": [],
+  "id": "AvfPAtzEYEySbsJd",
+  "tags": []
+}
