@@ -1,154 +1,300 @@
-
 # 🚀 AI Job Intelligence Workflow
 
-### From job discovery to AI-powered CV optimization — fully automated with n8n.
+### From Job Discovery to AI-Powered CV Optimization
 
-An end-to-end automation project designed to streamline the job search process by collecting job opportunities, evaluating candidate-job compatibility using Artificial Intelligence, identifying skill gaps, and generating customized CVs.
+An end-to-end automation solution that transforms job searching into a structured, intelligent and data-driven process using **n8n, OpenAI, Apify, PostgreSQL, SQL and Power BI**.
 
-Built to demonstrate the practical integration of **Workflow Automation, Generative AI, SQL, Database Management and Business Intelligence**.
+The system automatically collects job opportunities, evaluates candidate-job compatibility using Artificial Intelligence, identifies missing skills and generates tailored CVs for relevant positions.
 
 <p align="center">
-  <img src="images/architecture.webp" width="100%" alt="AI Job Intelligence Workflow Architecture">
+  <img src="https://img.shields.io/badge/n8n-Automation-orange?style=for-the-badge&logo=n8n" />
+  <img src="https://img.shields.io/badge/OpenAI-AI%20Integration-412991?style=for-the-badge&logo=openai" />
+  <img src="https://img.shields.io/badge/Apify-Data%20Extraction-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-316192?style=for-the-badge&logo=postgresql" />
+  <img src="https://img.shields.io/badge/SQL-Analytics-lightgrey?style=for-the-badge&logo=postgresql" />
+  <img src="https://img.shields.io/badge/Power%20BI-Data%20Visualization-F2C811?style=for-the-badge&logo=powerbi" />
 </p>
 
 ---
 
 ## 🎯 Project Overview
 
-Finding relevant job opportunities and adapting a CV for every application can be time-consuming.
+Finding relevant job opportunities and adapting a CV for every application can be repetitive and time-consuming.
 
-This project automates that process through an integrated workflow using:
+This project automates that process through an integrated workflow that connects data extraction, Artificial Intelligence, database management and Business Intelligence.
 
-- Automated job extraction.
-- AI-powered candidate-job matching.
-- Skills gap identification.
-- Automated CV customization.
-- Structured data storage.
-- Business Intelligence reporting.
+### Main Objectives
 
-The system transforms raw job postings into structured, evaluated and actionable information.
+- 🔎 Automatically collect job opportunities from LinkedIn.
+- 🤖 Evaluate candidate-job compatibility using OpenAI.
+- 🧠 Analyze skills, experience, education and technical requirements.
+- 📊 Identify missing skills and competency gaps.
+- 🎯 Prioritize opportunities based on compatibility scores.
+- 📄 Generate customized CVs for selected opportunities.
+- 🗄️ Centralize processed information in PostgreSQL.
+- 📈 Monitor job opportunities and results through Power BI.
 
-## 🛠️ Technology Stack
+The main goal is to demonstrate how Workflow Automation, Generative AI, SQL and Business Intelligence can work together to solve a real-world problem.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/n8n-Automation-EA4B71?style=for-the-badge&logo=n8n&logoColor=white"/>
-  <img src="https://img.shields.io/badge/OpenAI-Generative_AI-412991?style=for-the-badge&logo=openai&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Apify-Web_Scraping-00A2FF?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql&logoColor=white"/>
-  <img src="https://img.shields.io/badge/SQL-Data_Analysis-4479A1?style=for-the-badge&logo=postgresql&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Power_BI-Analytics-F2C811?style=for-the-badge&logo=powerbi&logoColor=black"/>
-  <img src="https://img.shields.io/badge/Google_Drive-Document_Export-4285F4?style=for-the-badge&logo=googledrive&logoColor=white"/>
-</p>
+---
 
-## ⚙️ Architecture & Workflow
+## 🏗️ System Architecture
 
 The solution is organized into three main stages:
 
-### 1. 🔍 Job Extraction & Data Processing
+### 1. 🔎 Job Extraction & Data Processing
 
-- Scheduled execution using n8n.
+- Scheduled daily execution using n8n.
 - Job posting extraction from LinkedIn using Apify.
-- Data transformation and standardization.
+- Candidate CV input and processing.
+- Data cleaning and standardization.
 - Duplicate removal and initial job prioritization.
-- Candidate CV input.
 
-### 2. 🧠 AI-Powered Analysis
+### 2. 🤖 AI-Powered Analysis
 
-- Evaluation of job requirements using OpenAI.
-- Candidate-job compatibility scoring.
-- Identification of missing skills and competencies.
+- OpenAI evaluates job requirements against candidate information.
+- Compatibility scoring based on skills, tools, experience and education.
+- Identification of missing skills.
 - Structured output validation.
-- Storage of evaluated results in PostgreSQL.
+- Storage of evaluation results in PostgreSQL.
 
 ### 3. 📄 CV Generation & Reporting
 
-- Filtering of opportunities based on compatibility scores.
+- Filter opportunities with a compatibility score of 70 or higher.
 - AI-powered CV customization for selected positions.
-- Generation of tailored CV documents.
-- Export to Google Drive.
-- Automated status updates in PostgreSQL.
-- Power BI integration for job tracking and analysis.
+- HTML-to-document conversion.
+- Automated Google Docs generation and Google Drive export.
+- CV status tracking in PostgreSQL.
+- Analytical SQL views connected to Power BI.
 
-## 🔄 Automation Workflow — n8n
+### 📌 Architecture Diagram
 
-The following diagram illustrates the automation architecture and the integration between the different components.
+![AI Job Intelligence Workflow Architecture](images/diagrama_n8n_en.png)
 
-<p align="center">
-  <img src="images/n8n-workflow.webp" width="100%" alt="n8n Automation Workflow">
-</p>
+---
 
-## 📊 Business Intelligence — Power BI
+## ⚙️ Automation Workflow — n8n
 
-A Power BI dashboard was developed to monitor job opportunities and support decision-making.
+The automation is orchestrated through n8n, connecting external services, APIs, AI models and database operations.
 
-The dashboard includes:
+![n8n Automation Workflow](images/imagen_n8n.png)
 
-- Job title and company information.
-- Average AI compatibility score.
-- Date filtering.
-- Job posting links.
-- Generated CV links.
-- Job opportunity tracking.
+### Workflow Components
 
-<p align="center">
-  <img src="images/powerbi-dashboard.webp" width="100%" alt="Power BI Job Tracking Dashboard">
-</p>
+| Component | Responsibility |
+|---|---|
+| Schedule Trigger | Executes the workflow automatically |
+| Apify | Extracts LinkedIn job postings |
+| Data Transformation | Cleans and structures job information |
+| OpenAI | Evaluates candidate-job compatibility |
+| Validation | Checks AI-generated results |
+| PostgreSQL | Stores jobs and evaluation results |
+| CV Generator | Creates customized CV documents |
+| Google Drive API | Exports generated documents |
+| Power BI | Visualizes processed information |
+
+---
+
+## 🧠 AI-Powered Job Matching
+
+One of the main components of the project is the AI evaluation process.
+
+OpenAI analyzes the relationship between the candidate profile and the requirements of each job opportunity.
+
+### Evaluation Criteria
+
+- Technical skills.
+- Tools and technologies.
+- Professional experience.
+- Educational background.
+- Job description requirements.
+
+### Compatibility Scoring
+
+Each opportunity receives a compatibility score.
+
+The system uses this score to prioritize relevant opportunities and determine which positions should move forward to CV customization.
+
+**Filtering rule:**
+
+- 🟢 Score ≥ 70: Eligible for CV generation.
+- ⚪ Score < 70: Retained for tracking and analysis.
+
+The AI output is validated before being stored in the database.
+
+An important design principle is that CV customization must use the candidate's actual background and experience, without inventing qualifications or professional achievements.
+
+---
 
 ## 🗄️ Database & SQL Analytics
 
-PostgreSQL is used to store and organize the information generated by the automated workflow.
+PostgreSQL acts as the central storage layer of the solution.
 
-SQL analytical views were created to facilitate reporting and data analysis.
+It stores the collected job opportunities, AI evaluation results, missing skills and CV generation status.
 
-**Main analytical views:**
+SQL is used to transform raw information into structured analytical datasets.
 
-- `vw_job_tracker`: Consolidated information about job opportunities, companies, scores and CV generation status.
-- `vw_skills_gap`: Identification and organization of missing skills associated with job opportunities.
+### Analytical Views
 
-<p align="center">
-  <img src="images/sql-views.webp" width="100%" alt="PostgreSQL SQL Analytical Views">
-</p>
+| SQL View | Purpose |
+|---|---|
+| `vw_job_tracker` | Tracks job opportunities, companies, compatibility scores and CV status |
+| `vw_skills_gap` | Identifies missing skills across evaluated job opportunities |
 
-## 📈 Example Workflow Execution
+These views provide a structured data source for Power BI reporting.
 
-The architecture illustration includes an example execution with the following flow:
+### SQL Analytical Example
 
-| Process | Example result |
+```sql
+SELECT *
+FROM vw_job_tracker;
+```
+
+```sql
+SELECT *
+FROM vw_skills_gap;
+```
+
+### SQL & Database Screenshots
+
+![PostgreSQL SQL Analytical Views](images/SQL.png)
+
+---
+
+## 📊 Power BI Dashboard
+
+Power BI is used as the Business Intelligence layer, transforming the processed data into actionable insights.
+
+The dashboard provides an overview of job opportunities, compatibility scores and CV generation status.
+
+### Dashboard Features
+
+- 📌 Job opportunity tracking.
+- 🏢 Company and position analysis.
+- 🎯 Average compatibility score.
+- 🔍 Compatibility score filtering.
+- 📄 Direct access to job postings.
+- 📑 Access to generated CV documents.
+- 📅 Date-based filtering.
+
+### Dashboard Preview
+
+![Power BI Job Tracking Dashboard](images/PBI.png)
+
+The dashboard connects to the PostgreSQL analytical views, allowing the information generated by the automation to be explored visually.
+
+---
+
+## 📈 Example Execution Results
+
+The following example illustrates how the workflow processes a batch of job opportunities.
+
+| Processing Stage | Example Result |
 |---|---:|
 | Job postings collected | 10 |
-| Jobs evaluated by AI | 10 |
-| Jobs above the scoring threshold | 7 |
+| Opportunities evaluated by AI | 10 |
+| Opportunities scoring 70+ | 7 |
 | Customized CVs generated | 7 |
 
-**Note:** These figures represent the example execution illustrated in the workflow diagram, not a guaranteed performance benchmark.
+**Example processing flow:**
+
+`10 Job Postings → 10 AI Evaluations → 7 Qualified Opportunities → 7 Customized CVs`
+
+*Illustrative execution example.*
+
+---
+
+## 🧰 Technology Stack
+
+| Technology | Application |
+|---|---|
+| n8n | Workflow orchestration and automation |
+| Apify | Job posting extraction |
+| OpenAI API | AI-powered job matching and CV customization |
+| PostgreSQL | Relational database and data storage |
+| SQL | Data transformation and analytical views |
+| Power BI | Dashboard development and reporting |
+| Google Drive API | Automated document export |
+| JavaScript | Data processing and workflow logic |
+
+---
+
+## 📁 Repository Structure
+
+```text
+AI-Job-Intelligence-Workflow/
+│
+├── images/
+│   ├── diagrama_n8n_en.png
+│   ├── imagen_n8n.png
+│   ├── PBI.png
+│   └── SQL.png
+│
+└── README.md
+```
+
+---
 
 ## 💡 Key Skills Demonstrated
 
-- **Workflow Automation:** Designing and integrating multi-stage workflows using n8n.
-- **Generative AI:** Applying LLMs to structured job evaluation and document generation.
-- **SQL & Database Management:** Structuring data and developing analytical views in PostgreSQL.
-- **Data Integration:** Connecting multiple services through APIs.
-- **Business Intelligence:** Building dashboards and monitoring KPIs using Power BI.
-- **Process Optimization:** Automating repetitive activities and transforming unstructured information into actionable insights.
+This project brings together several technical and analytical competencies:
 
-## 🔐 Data Privacy & AI Considerations
+- **Workflow Automation:** Designing end-to-end automated processes using n8n.
+- **Generative AI:** Integrating OpenAI into practical business workflows.
+- **API Integration:** Connecting external services and extracting structured data.
+- **Data Engineering:** Transforming, cleaning and organizing information.
+- **Database Management:** Designing PostgreSQL storage and analytical views.
+- **SQL Analytics:** Building queries and structured datasets for reporting.
+- **Business Intelligence:** Developing interactive Power BI dashboards.
+- **Process Optimization:** Reducing repetitive manual tasks through automation.
 
-The workflow is designed to use candidate-provided information as the basis for CV customization.
+---
 
-AI-generated content should be validated to ensure that no qualifications, experience or skills are fabricated.
+## 🚀 Project Status
 
-Credentials, API keys and personal information should not be published in this repository.
+**Current implementation includes:**
+
+- [x] Automated job extraction.
+- [x] Data transformation and standardization.
+- [x] AI-powered job evaluation.
+- [x] Candidate-job compatibility scoring.
+- [x] Skills gap identification.
+- [x] PostgreSQL data storage.
+- [x] SQL analytical views.
+- [x] Automated CV customization.
+- [x] Google Drive document export.
+- [x] Power BI database connection.
+- [x] Job tracking dashboard.
+
+---
+
+## 🔮 Future Improvements
+
+Potential enhancements to extend the project:
+
+- [ ] Expand job extraction to additional platforms.
+- [ ] Implement historical compatibility score analysis.
+- [ ] Add automated application status notifications.
+- [ ] Develop advanced job recommendation algorithms.
+- [ ] Track skill demand and labor market trends.
+- [ ] Integrate additional analytics and performance metrics.
+
+---
 
 ## 👨‍💻 About the Project
 
-Developed by **Christofer Rivas**.
+**Developed by Christofer Rivas**
 
-Industrial Civil Engineer focused on Data Analytics, Business Intelligence, automation and applied Artificial Intelligence.
+Industrial Civil Engineer | Data Analytics | Business Intelligence | AI Automation
 
-This project represents a practical application of data-driven process automation, integrating multiple technologies into a single solution.
+This project reflects my interest in combining data analytics, automation and Artificial Intelligence to build practical solutions for real-world business challenges.
+
+🔗 **GitHub:** [github.com/christofer22](https://github.com/christofer22)
+
+🔗 **LinkedIn:** [Connect with me on LinkedIn](https://www.linkedin.com/)
 
 ---
 
 <p align="center">
-  ⭐ If you find this project interesting, feel free to explore the repository!
+  <b>Turning data into intelligence. Automating processes. Creating smarter solutions. 🚀</b>
 </p>
