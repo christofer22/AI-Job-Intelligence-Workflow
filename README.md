@@ -60,7 +60,7 @@ The solution is organized into three main stages:
 
 ### 3. 📄 CV Generation & Reporting
 
-- Filter opportunities with a compatibility score of 70 or higher.
+- Filter opportunities with an average compatibility score of 70 or higher (up to 10 per run).
 - AI-powered CV customization for selected positions.
 - HTML-to-document conversion.
 - Automated Google Docs generation and Google Drive export.
@@ -117,8 +117,8 @@ The system uses this score to prioritize relevant opportunities and determine wh
 
 **Filtering rule:**
 
-- 🟢 Score ≥ 70: Eligible for CV generation.
-- ⚪ Score < 70: Retained for tracking and analysis.
+- 🟢 Average score ≥ 70: Eligible for CV generation (up to 10 per run).
+- ⚪ Average score < 70: Retained for tracking and analysis.
 
 The AI output is validated before being stored in the database.
 
@@ -185,22 +185,21 @@ The dashboard connects to the PostgreSQL analytical views, allowing the informat
 
 ---
 
-## 📈 Example Execution Results
+## 📈 Real Execution Results
 
-The following example illustrates how the workflow processes a batch of job opportunities.
+Results from a typical real run of the workflow:
 
-| Processing Stage | Example Result |
+| Processing Stage | Result |
 |---|---:|
-| Job postings collected | 10 |
-| Opportunities evaluated by AI | 10 |
-| Opportunities scoring 70+ | 7 |
-| Customized CVs generated | 7 |
+| Job postings collected | ~30 |
+| Top-ranked postings evaluated by AI | 20 |
+| Customized CVs generated (average score of 70 or higher) | up to 10 |
 
-**Example processing flow:**
+**Processing flow:**
 
-`10 Job Postings → 10 AI Evaluations → 7 Qualified Opportunities → 7 Customized CVs`
+`~30 Job Postings → Fast Ranking → 20 AI Evaluations → Average Score ≥ 70 → Up to 10 Customized CVs`
 
-*Illustrative execution example.*
+**Impact:** preparing each application went from 30–60 minutes to about 5 minutes.
 
 ---
 
@@ -229,6 +228,12 @@ AI-Job-Intelligence-Workflow/
 │   ├── imagen_n8n.png
 │   ├── PBI.png
 │   └── SQL.png
+│
+├── sql/
+│   └── job_intelligence_views_public.sql
+│
+├── workflow/
+│   └── job_intelligence_workflow_public.json
 │
 └── README.md
 ```
