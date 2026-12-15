@@ -4,14 +4,16 @@
 -- the columns referenced below. No database credentials are included.
 
 CREATE OR REPLACE VIEW vw_skills_gap AS
+-- missing_skills se guarda como texto JSON (ej: ["Tableau","Azure, nivel básico"]).
+-- Leerlo como JSON evita partir en dos una skill que contiene comas.
 SELECT
     j.url, j.title, j.company, j.avg_score,
-    TRIM(BOTH ' "' FROM s.skill) AS skill_faltante
+    TRIM(s.skill) AS skill_faltante
 FROM jobs_raw j,
-     LATERAL unnest(
-       string_to_array(TRIM(BOTH '[]' FROM j.missing_skills), ',')
-     ) AS s(skill)
-WHERE j.missing_skills IS NOT NULL AND j.missing_skills <> '[]';
+     LATERAL jsonb_array_elements_text(j.missing_skills::jsonb) AS s(skill)
+WHERE j.missing_skills IS NOT NULL
+  AND j.missing_skills LIKE '[%'
+  AND j.missing_skills <> '[]';
 
 
 SELECT * FROM vw_skills_gap;
