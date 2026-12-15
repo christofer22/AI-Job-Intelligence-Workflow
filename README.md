@@ -38,6 +38,24 @@ The main goal is to demonstrate how Workflow Automation, Generative AI, SQL and 
 
 ---
 
+## 🆕 What's New — v2 (December 2026)
+
+| Area | Before | Now |
+|---|---|---|
+| Job search | 1 LinkedIn search | 3 searches (Analyst, Business Analyst, remote Data Analyst), ~30 postings per run |
+| Pre-score | Generic keyword match | Word-boundary rules aligned with the current profile (Chile / remote, no tools the candidate does not use) |
+| Repeated postings | Re-evaluated (and paid for) every day | Postings analysed in the last 60 days are skipped before calling the LLM |
+| AI output | Invalid evaluations could reach the database | Only validated evaluations are stored |
+| Scoring | Simple average | Weighted average: skills 35%, tools 30%, experience 25%, education 10% |
+| CV data | Joined by position (could mix scores between jobs) | Joined by the stored job row |
+| Models | `gpt-5-nano` (retired by OpenAI) | `gpt-6-luna` with `reasoning_effort: none` |
+| CV format | Could spill to 2 pages | One page guaranteed, clickable LinkedIn / GitHub / Portfolio links |
+| CV headline | Fixed | Tailored to each job, truthful title only (no invented roles or seniority) |
+| Schedule | Server timezone | `America/Santiago`, daily at 22:00 |
+| Skills gap SQL view | Split skills by comma | Parses the stored JSON array |
+
+---
+
 ## 🏗️ System Architecture
 
 The solution is organized into three main stages:
@@ -61,7 +79,8 @@ The solution is organized into three main stages:
 ### 3. 📄 CV Generation & Reporting
 
 - Filter opportunities with an average compatibility score of 70 or higher (up to 10 per run).
-- AI-powered CV customization for selected positions.
+- AI-powered CV customization for selected positions, with a job-tailored headline.
+- One-page HTML layout with clickable LinkedIn, GitHub and Portfolio links.
 - HTML-to-document conversion.
 - Automated Google Docs generation and Google Drive export.
 - CV status tracking in PostgreSQL.
@@ -86,8 +105,9 @@ The automation is orchestrated through n8n, connecting external services, APIs, 
 | Schedule Trigger | Executes the workflow automatically |
 | Apify | Extracts LinkedIn job postings |
 | Data Transformation | Cleans and structures job information |
+| Seen Jobs Check | Skips postings already analysed in the last 60 days |
 | OpenAI | Evaluates candidate-job compatibility |
-| Validation | Checks AI-generated results |
+| Validation | Checks AI-generated results and keeps only valid evaluations |
 | PostgreSQL | Stores jobs and evaluation results |
 | CV Generator | Creates customized CV documents |
 | Google Drive API | Exports generated documents |
@@ -203,6 +223,17 @@ Results from a typical real run of the workflow:
 
 ---
 
+## 🛠️ Setup Notes
+
+1. Import `workflow/job_intelligence_workflow_public.json` into n8n.
+2. Select your own credentials in each node: Google Docs / Google Drive, PostgreSQL, OpenAI and Apify (store the Apify token in an n8n credential, not in the URL).
+3. Run `sql/job_intelligence_views_public.sql` in PostgreSQL to create the analytical views.
+4. In **INPUT - Candidate CV**, point to your own CV in Google Docs. Edit the candidate links and default headline at the top of **GENERATE - CV HTML**.
+5. In **OpenAI Chat Model1** (job evaluation), check that *Options → Extra Body* contains `{"reasoning_effort": "none"}`. It is required to use the structured output parser with `gpt-6-luna`; add it manually if your n8n version does not import it.
+6. Check the timezone under *Workflow Settings* and publish the workflow.
+
+---
+
 ## 🧰 Technology Stack
 
 | Technology | Application |
@@ -270,6 +301,8 @@ This project brings together several technical and analytical competencies:
 - [x] Google Drive document export.
 - [x] Power BI database connection.
 - [x] Job tracking dashboard.
+- [x] Deduplication against previously analysed postings.
+- [x] One-page CV with job-tailored headline and clickable links.
 
 ---
 
@@ -279,7 +312,8 @@ Potential enhancements to extend the project:
 
 - [ ] Expand job extraction to additional platforms.
 - [ ] Implement historical compatibility score analysis.
-- [ ] Add automated application status notifications.
+- [ ] Add automated application status notifications and an error-alert workflow.
+- [ ] Add application status (applied / interview / rejected) to turn the dashboard into a funnel.
 - [ ] Develop advanced job recommendation algorithms.
 - [ ] Track skill demand and labor market trends.
 - [ ] Integrate additional analytics and performance metrics.
